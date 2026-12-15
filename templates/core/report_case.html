@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div class="container-sm-form center">
+    <div class="eyebrow eyebrow-faint">Secure Reporting</div>
+    <h1 class="page-title">Report a Case</h1>
+    <p class="page-sub">All reports are confidential. For life-threatening emergencies call <a href="tel:116" class="strong-link">116</a> immediately.</p>
+  </div>
+</div>
+
+<div class="page-body container-sm-form">
+  <!-- step indicator -->
+  <div class="card card-pad stepper" id="stepper" aria-hidden="true">
+    {% for s in step_labels %}
+      <div class="stepper-item {% if forloop.first %}current{% endif %}" data-step-dot="{{ forloop.counter0 }}">
+        <div class="stepper-dot">{{ forloop.counter }}</div>
+        <span>{{ s }}</span>
+      </div>
+      {% if not forloop.last %}<div class="stepper-line" data-step-line="{{ forloop.counter0 }}"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <form class="card card-pad-lg report-form" id="report-form" method="post" enctype="multipart/form-data" novalidate
+        data-has-errors="{% if form.errors %}1{% endif %}">
+    {% csrf_token %}
+
+    <!-- STEP 0: type -->
+    <fieldset class="step" data-step="0">
+      <legend class="h-step">Select Case Type</legend>
+      <p class="muted">What type of situation are you reporting?</p>
+      <div class="type-grid">
+        {% for id, label, icon, color in case_types %}
+          <label class="type-tile" style="--accent: {{ color }}">
+            <input type="radio" name="case_type" value="{{ id }}" {% if form.case_type.value == id %}checked{% endif %} required>
+            <span class="type-icon">{{ icon }}</span>
+            <span class="type-label">{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="field-error" data-error-for="case_type">{{ form.case_type.errors.0 }}</div>
+      <div class="warn-box" data-type-warning hidden>⚠️ For life-threatening emergencies, call <strong>116</strong> before completing this form.</div>
+    </fieldset>
+
+    <!-- STEP 1: child -->
+    <fieldset class="step" data-step="1">
+      <legend class="h-step">Child Information</legend>
+      <label class="field"><span>Child's Full Name *</span>
+        <input type="text" name="child_name" value="{{ form.child_name.value|default:'' }}" placeholder="Full name" required maxlength="120">
+        <em class="field-error" data-error-for="child_name">{{ form.child_name.errors.0 }}</em></label>
+      <div class="grid-2">
+        <label class="field"><span>Age *</span>
+          <input type="number" name="child_age" min="0" max="17" value="{{ form.child_age.value|default:'' }}" placeholder="Years" required>
+          <em class="field-error" data-error-for="child_age">{{ form.child_age.errors.0 }}</em></label>
+        <label class="field"><span>Gender *</span>
+          <select name="child_gender" required>
+            <option value="">Select</option>
+            <option {% if form.child_gender.value == 'Male' %}selected{% endif %}>Male</option>
+            <option {% if form.child_gender.value == 'Female' %}selected{% endif %}>Female</option>
+          </select>
+          <em class="field-error" data-error-for="child_gender">{{ form.child_gender.errors.0 }}</em></label>
+      </div>
+      <label class="field"><span>Physical Description</span>
+        <textarea name="child_description" rows="3" placeholder="Height, build, hair, clothing…">{{ form.child_description.value|default:'' }}</textarea></label>
+      <label class="field"><span>Parent / Guardian Name</span>
+        <input type="text" name="parent_name" value="{{ form.parent_name.value|default:'' }}" placeholder="Parent's full name"></label>
+      <div class="grid-2">
+        <label class="field"><span>Parent Phone</span>
+          <input type="tel" name="parent_phone" value="{{ form.parent_phone.value|default:'' }}" placeholder="+250 7XX XXX XXX"></label>
+        <label class="field"><span>Relationship</span>
+          <select name="parent_relation">
+            <option value="">Select</option>
+            <option {% if form.parent_relation.value == 'Father' %}selected{% endif %}>Father</option>
+            <option {% if form.parent_relation.value == 'Mother' %}selected{% endif %}>Mother</option>
+            <option {% if form.parent_relation.value == 'Guardian' %}selected{% endif %}>Guardian</option>
+            <option {% if form.parent_relation.value == 'Relative' %}selected{% endif %}>Relative</option>
+          </select></label>
+      </div>
+    </fieldset>
+
+    <!-- STEP 2: reporter -->
+    <fieldset class="step" data-step="2">
+      <legend class="h-step">Your Information</legend>
+      <label class="anon-box">
+        <input type="checkbox" name="anonymous" id="anon" {% if form.anonymous.value %}checked{% endif %}>
+        <span>Report anonymously — your identity stays confidential</span>
+      </label>
+      <div data-reporter-fields>
+        <label class="field"><span>Your Full Name *</span>
+          <input type="text" name="reporter_name" value="{{ form.reporter_name.value|default:'' }}" placeholder="Your name">
+          <em class="field-error" data-error-for="reporter_name">{{ form.reporter_name.errors.0 }}</em></label>
+        <div class="grid-2">
+          <label class="field"><span>Phone *</span>
+            <input type="tel" name="reporter_phone" value="{{ form.reporter_phone.value|default:'' }}" placeholder="+250 7XX…">
+            <em class="field-error" data-error-for="reporter_phone">{{ form.reporter_phone.errors.0 }}</em></label>
+          <label class="field"><span>Email</span>
+            <input type="email" name="reporter_email" value="{{ form.reporter_email.value|default:'' }}" placeholder="your@email.com">
+            <em class="field-error" data-error-for="reporter_email">{{ form.reporter_email.errors.0 }}</em></label>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- STEP 3: incident -->
+    <fieldset class="step" data-step="3">
+      <legend class="h-step">Incident Details</legend>
+      <div class="grid-2">
+        <label class="field"><span>Date of Incident</span>
+          <input type="date" name="incident_date" value="{{ form.incident_date.value|default:''|stringformat:'s' }}" max="{% now 'Y-m-d' %}">
+          <em class="field-error" data-error-for="incident_date">{{ form.incident_date.errors.0 }}</em></label>
+        <label class="field"><span>Urgency</span>
+          <select name="urgency">
+            <option value="Critical" {% if form.urgency.value == 'Critical' %}selected{% endif %}>🔴 Critical</option>
+            <option value="High" {% if form.urgency.value == 'High' %}selected{% endif %}>🟠 High</option>
+            <option value="Medium" {% if form.urgency.value == 'Medium' %}selected{% endif %}>🟡 Medium</option>
+            <option value="Low" {% if form.urgency.value == 'Low' %}selected{% endif %}>🟢 Low</option>
+          </select></label>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>Province</span>
+          <select name="province">
+            <option value="">Select</option>
+            <option {% if form.province.value == 'Kigali City' %}selected{% endif %}>Kigali City</option>
+            <option {% if form.province.value == 'Northern' %}selected{% endif %}>Northern</option>
+            <option {% if form.province.value == 'Southern' %}selected{% endif %}>Southern</option>
+            <option {% if form.province.value == 'Eastern' %}selected{% endif %}>Eastern</option>
+            <option {% if form.province.value == 'Western' %}selected{% endif %}>Western</option>
+          </select></label>
+        <div class="field"><span>Location / Address *</span>
+          <div class="input-with-btn">
+            <input type="text" name="location" id="location-input" value="{{ form.location.value|default:'' }}" placeholder="District, Sector, or GPS" required>
+            <button type="button" class="btn btn-blue btn-sm" id="gps-btn">📡 GPS</button>
+          </div>
+          <em class="field-error" data-error-for="location">{{ form.location.errors.0 }}</em></div>
+      </div>
+      <label class="field"><span>Description *</span>
+        <textarea name="description" rows="5" placeholder="Describe what happened, when, who was involved…" required>{{ form.description.value|default:'' }}</textarea>
+        <em class="field-error" data-error-for="description">{{ form.description.errors.0 }}</em></label>
+
+      <input type="file" name="attachments" id="file-input" multiple accept="image/*,.pdf" class="visually-hidden">
+      <label for="file-input" class="dropzone" id="dropzone">
+        <span class="dz-icon">📎</span>
+        <strong>Tap to Upload or Drag &amp; Drop</strong>
+        <small>Photos and documents · JPEG, PNG, PDF — max 10 MB each</small>
+      </label>
+      <div class="file-chips" id="file-chips"></div>
+    </fieldset>
+
+    <!-- STEP 4: review -->
+    <fieldset class="step" data-step="4">
+      <legend class="h-step">Review &amp; Submit</legend>
+      <div class="review-list" id="review-list"></div>
+      <div class="warn-box">🔒 By submitting, you confirm this report is truthful. All information is handled by certified child protection officers under Rwanda Law No. 27/2016.</div>
+    </fieldset>
+
+    <div class="form-nav">
+      <button type="button" class="btn btn-secondary" id="prev-btn" hidden>← Back</button>
+      <div class="form-nav-right">
+        <button type="button" class="btn btn-secondary btn-sm-text" id="draft-btn">Save Draft</button>
+        <button type="button" class="btn btn-blue" id="next-btn">Continue →</button>
+        <button type="submit" class="btn btn-danger" id="submit-btn">🚨 Submit Report</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

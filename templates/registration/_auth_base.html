@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-page">
+  <div class="card auth-card">
+    <div class="modal-head">
+      <span class="logo-mark logo-mark-glass">🛡️</span>
+      <div><h1 class="auth-h">{% block heading %}{% endblock %}</h1><p>{% block sub %}{% endblock %}</p></div>
+    </div>
+    <div class="modal-body">{% block form %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}

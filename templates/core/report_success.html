@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Report Submitted{% endblock %}
+{% block content %}
+<div class="success-wrap">
+  <div class="card success-card">
+    <div class="success-icon">✓</div>
+    <h2 class="h1">Report Submitted!</h2>
+    <p class="body">Your case has been securely submitted. A child protection officer will review it shortly{% if user.is_authenticated %} and you'll see updates in your dashboard{% endif %}.</p>
+    <div class="ref-box">
+      <div class="small">Case Reference Number</div>
+      <div class="ref-number" id="case-ref">{{ case_ref }}</div>
+      <button type="button" class="link-btn" data-copy="{{ case_ref }}">Copy reference</button>
+    </div>
+    <p class="small">Keep this reference. If a child is in immediate danger, call <a href="tel:116">116</a> or <a href="tel:112">112</a> now.</p>
+    <div class="btn-row-tight">
+      <a href="{% url 'report_case' %}" class="btn btn-secondary btn-lg grow" data-clear-draft>New Report</a>
+      <a href="{% url 'dashboard' %}{% if user.is_authenticated %}?tab=reports{% endif %}" class="btn btn-blue btn-lg grow">Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>try{localStorage.removeItem('csc-report-draft')}catch(e){}</script>{% endblock %}

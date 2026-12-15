@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Protecting Every Child{% endblock %}
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="container-sm hero-inner">
+    <div class="pill-amber"><span class="dot-amber"></span><span>Rwanda's National Child Protection Platform</span></div>
+    <h1 class="hero-title">Together We Protect<br><span>Every Child in Rwanda</span></h1>
+    <p class="hero-sub">Connecting communities, families, social workers, NGOs, and government agencies to report cases, locate missing children, and build safer futures.</p>
+    <div class="btn-row">
+      <a href="{% url 'report_case' %}" class="btn btn-accent btn-lg btn-glow">Submit a Report</a>
+      <a href="{% url 'missing_children' %}" class="btn btn-ghost-light btn-lg">Find Missing Children</a>
+    </div>
+    <div class="hero-photos">
+      <img src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?w=500&h=280&fit=crop&auto=format" alt="Rwandan children smiling together">
+      <img src="https://images.unsplash.com/flagged/photo-1579210504658-94fcc9cfa42f?w=200&h=280&fit=crop&auto=format" alt="Mother holding her child">
+      <img src="https://images.unsplash.com/photo-1553775927-a071d5a6a39a?w=200&h=280&fit=crop&auto=format" alt="Community support">
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-bar" id="stats">
+  <div class="container-sm stats-grid">
+    {% for s in stats %}
+      <div class="stat">
+        <div class="stat-value" data-count="{{ s.target }}" data-suffix="{{ s.suffix }}">0{{ s.suffix }}</div>
+        <div class="stat-label">{{ s.label }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="section section-bg">
+  <div class="container-sm">
+    <div class="section-head reveal">
+      <p class="eyebrow">Services</p>
+      <h2 class="h-section">How We Protect Children</h2>
+    </div>
+    <div class="services-grid">
+      {% for accent, abbr, title, desc, btn, url in services %}
+        <div class="service-card reveal" style="--accent: {{ accent }}">
+          <div class="abbr-box">{{ abbr }}</div>
+          <h3>{{ title }}</h3>
+          <p>{{ desc }}</p>
+          <a href="{% url url %}" class="btn btn-sm btn-outline-accent">{{ btn }} →</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section section-navy">
+  <div class="container-sm">
+    <div class="section-head reveal">
+      <p class="eyebrow eyebrow-amber">Process</p>
+      <h2 class="h-section light">How a Case Is Handled</h2>
+    </div>
+    <div class="steps-grid">
+      {% for n, title, desc in steps %}
+        <div class="process-step reveal">
+          <div class="step-n">{{ n }}</div>
+          <div class="step-title">{{ title }}</div>
+          <div class="step-desc">{{ desc }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="section section-bg">
+  <div class="container-sm">
+    <div class="section-head reveal">
+      <p class="eyebrow">Who It Serves</p>
+      <h2 class="h-section">Designed for Every Role</h2>
+    </div>
+    <div class="scroll-x">
+      {% for abbr, color, title, items in roles %}
+        <div class="card card-pad role-card" style="--accent: {{ color }}">
+          <div class="role-avatar">{{ abbr }}</div>
+          <div class="h4">{{ title }}</div>
+          <ul class="check-list">{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section section-white">
+  <div class="container-xs">
+    <div class="section-head reveal">
+      <p class="eyebrow">Success Stories</p>
+      <h2 class="h-section">Real Lives Changed</h2>
+    </div>
+    <div class="carousel" id="testimonials">
+      {% for t in testimonials %}
+        <figure class="testimonial card {% if forloop.first %}active{% endif %}">
+          <div class="quote-mark">“</div>
+          <blockquote>{{ t.text }}</blockquote>
+          <figcaption>
+            {% if t.avatar_url %}<img src="{{ t.avatar_url }}" alt="{{ t.name }}">{% endif %}
+            <div><div class="h4">{{ t.name }}</div><div class="small">{{ t.role }}</div></div>
+          </figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+    <div class="carousel-dots" id="testimonial-dots">
+      {% for t in testimonials %}<button type="button" class="{% if forloop.first %}active{% endif %}" aria-label="Show story {{ forloop.counter }}"></button>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- NEWSLETTER -->
+<section class="section-newsletter" id="alerts">
+  <div class="container-xxs">
+    <p class="eyebrow eyebrow-amber-dark">Stay Informed</p>
+    <h2 class="h2">Receive Missing Child Alerts</h2>
+    <p class="body">Get immediate alerts when a child goes missing in your district. Your attention can save a life.</p>
+    <form method="post" action="{% url 'subscribe' %}" class="subscribe-form">
+      {% csrf_token %}
+      <input type="email" name="email" placeholder="Your email address" required aria-label="Email address">
+      <button type="submit" class="btn btn-primary">Subscribe</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
