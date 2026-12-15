@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="dash">
+  <div class="overlay dash-overlay" id="dash-overlay" hidden></div>
+
+  <!-- SIDEBAR -->
+  <aside class="dash-sidebar" id="dash-sidebar">
+    <div class="dash-sidebar-top">
+      <button type="button" class="dash-collapse desktop-only" id="dash-collapse" aria-label="Collapse sidebar">‹</button>
+      <button type="button" class="dash-collapse mobile-only" id="dash-close" aria-label="Close menu">✕</button>
+    </div>
+    <nav class="dash-links">
+      {% for icon, label, key in sidebar %}
+        <a href="?tab={{ key }}" class="{% if tab == key %}active{% endif %}" title="{{ label }}">
+          <span class="dl-icon">{{ icon }}</span><span class="dl-label">{{ label }}</span>
+          {% if key == 'messages' and unread_messages %}<b class="dl-badge">{{ unread_messages }}</b>{% endif %}
+          {% if key == 'notifications' and notif_unread %}<b class="dl-badge">{{ notif_unread }}</b>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="dash-user">
+      <span class="avatar avatar-glass">{{ user.first_name|default:user.username|first|upper }}</span>
+      <div class="dl-label"><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ profile.role }}</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="dash-main">
+    <div class="dash-top">
+      <div class="dash-title-row">
+        <button type="button" class="icon-btn mobile-only" id="dash-open" aria-label="Open dashboard menu">☰</button>
+        <div>
+          <h1 class="dash-title">{{ active_label.0 }} {{ active_label.1 }}</h1>
+          <p class="small">{{ today|date:"D j M Y" }} — Welcome back, {{ user.first_name|default:user.username }}!</p>
+        </div>
+      </div>
+      <div class="dash-top-actions">
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="btn btn-secondary btn-sm">Admin Panel</a>{% endif %}
+        <button type="button" class="btn btn-blue btn-sm" data-open-modal="new-case-modal">+ New Report</button>
+      </div>
+    </div>
+
+    {% if not can_manage and tab == 'cases' %}
+      <div class="info-box">You're seeing the cases you reported. Social workers, police officers and administrators see every case.</div>
+    {% endif %}
+
+    {# ======================= OVERVIEW ======================= #}
+    {% if tab == 'overview' %}
+      <div class="stat-cards">
+        {% for s in stat_cards %}
+          <div class="stat-card">
+            <div class="between">
+              <p class="stat-card-label">{{ s.label }}</p>
+              <span class="abbr-chip abbr-{{ s.cls }}">{{ s.abbr }}</span>
+            </div>
+            <p class="stat-card-value">{{ s.value|intcomma }}</p>
+            {% if s.change is not None %}
+              <p class="stat-card-change"><b class="{% if s.change >= 0 %}up{% else %}down{% endif %}">{% if s.change >= 0 %}+{% endif %}{{ s.change }}%</b> last 30 days</p>
+            {% else %}<p class="stat-card-change muted">Live total</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="chart-grid">
+        <div class="panel">
+          <div class="between panel-head">
+            <h3 class="h4">Monthly Activity</h3>
+            <div class="legend"><span><i class="lg-blue"></i>Cases</span><span><i class="lg-green"></i>Resolved</span></div>
+          </div>
+          <div class="bar-chart" role="img" aria-label="Cases and resolved cases for the last six months">
+            {% for m in monthly %}
+              <div class="bar-group" tabindex="0">
+                <div class="bar-tip">{{ m.month }}: {{ m.cases }} cases / {{ m.resolved }} resolved</div>
+                <div class="bars">
+                  <div class="bar bar-blue" style="height: {{ m.cases_pct }}%"></div>
+                  <div class="bar bar-green" style="height: {{ m.resolved_pct }}%"></div>
+                </div>
+                <span class="bar-label">{{ m.month }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="h4 panel-head">Cases by Province</h3>
+          {% for p in province_rows %}
+            <div class="progress-row" title="{{ p.province }}: {{ p.cases }} cases, {{ p.rate }}% resolved">
+              <div class="between"><span>{{ p.province }}</span><span class="muted">{{ p.cases }}</span></div>
+              <div class="progress"><div style="width: {{ p.bar }}%"></div></div>
+            </div>
+          {% empty %}<p class="muted">No case data yet.</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="between panel-head">
+          <h3 class="h4">{% if can_manage %}Recent Cases{% else %}Your Recent Reports{% endif %}</h3>
+          <a href="?tab=cases" class="btn btn-secondary btn-xs">View All →</a>
+        </div>
+        {% include "core/_case_table.html" with cases=recent_cases %}
+      </div>
+    {% endif %}
+
+    {# ======================= MY REPORTS ======================= #}
+    {% if tab == 'reports' %}
+      <div class="panel">
+        <div class="between panel-head">
+          <h3 class="h4">Reports you submitted</h3>
+          <a href="{% url 'report_case' %}" class="btn btn-primary btn-xs">+ New Report</a>
+        </div>
+        {% for c in my_reports %}
+          <div class="list-row">
+            <div>
+              <div class="case-id">{{ c.reference }} — {{ c.get_case_type_display }}</div>
+              <div class="small">{{ c.child_name }} · {{ c.location }} · submitted {{ c.created_at|date:"Y-m-d" }}{% if c.attachments.count %} · 📎 {{ c.attachments.count }}{% endif %}</div>
+            </div>
+            <span class="badge status-{{ c.status|slugify }}">{{ c.status }}</span>
+          </div>
+        {% empty %}
+          <div class="empty-state small-empty">
+            <div class="empty-icon">📋</div>
+            <p class="body">You haven't submitted any reports yet.</p>
+            <a href="{% url 'report_case' %}" class="btn btn-primary btn-sm">Report a Case</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= CASES ======================= #}
+    {% if tab == 'cases' %}
+      <form method="get" class="case-filter" data-autosubmit>
+        <input type="hidden" name="tab" value="cases">
+        <div class="chip-row wrap">
+          {% for s in statuses %}
+            <label class="chip chip-pill {% if case_filter == s %}active{% endif %}"><input type="radio" name="status" value="{{ s }}" hidden {% if case_filter == s %}checked{% endif %}>{{ s }}</label>
+          {% endfor %}
+        </div>
+        <input type="search" name="q" value="{{ q }}" placeholder="Search reference, name, place…" class="case-search" aria-label="Search cases">
+      </form>
+      <p class="small">{{ case_count }} case{{ case_count|pluralize }}{% if case_count > 100 %} (showing the latest 100){% endif %}</p>
+      <div class="case-list">
+        {% for c in cases %}
+          <div class="case-row">
+            <div class="case-row-main">
+              <div class="case-row-top">
+                <span class="case-id">{{ c.reference }}</span>
+                <span class="badge prio-{{ c.urgency|lower }}">{{ c.urgency }}</span>
+                {% if c.attachments.exists %}<span class="small">📎</span>{% endif %}
+              </div>
+              <div class="case-name">{{ c.display_name }} — {{ c.get_case_type_display }}</div>
+              <div class="small">📍 {{ c.location }} · {{ c.created_at|date:"Y-m-d" }}{% if c.assigned_to %} · Assigned: {{ c.assigned_to }}{% endif %}</div>
+            </div>
+            {% if can_manage %}
+              <form method="post" action="{% url 'update_case' c.pk %}" class="case-update">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select name="status" aria-label="Status for {{ c.reference }}" class="status-select status-{{ c.status|slugify }}" data-autosave>
+                  {% for s in statuses %}{% if s != 'All' %}<option {% if c.status == s %}selected{% endif %}>{{ s }}</option>{% endif %}{% endfor %}
+                </select>
+                <input type="text" name="assigned_to" value="{{ c.assigned_to }}" placeholder="Assign to…" aria-label="Assigned to" class="assign-input">
+                <button type="submit" class="btn btn-blue btn-xs">Save</button>
+              </form>
+            {% else %}
+              <span class="badge status-{{ c.status|slugify }}">{{ c.status }}</span>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="empty-state small-empty"><div class="empty-icon">📁</div><p class="body">No cases match.</p></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= CHILDREN ======================= #}
+    {% if tab == 'children' %}
+      <div class="between panel-head">
+        <h3 class="h4">Missing Children Registry</h3>
+        <a href="{% url 'missing_children' %}" class="btn btn-primary btn-xs">Public page →</a>
+      </div>
+      <div class="mini-cards">
+        {% for c in registry %}
+          <div class="mini-card">
+            <img src="{{ c.image }}" alt="{{ c.name }}" loading="lazy">
+            <strong>{{ c.name }}</strong>
+            <span class="small">Age {{ c.age }} · {{ c.location }}</span>
+            <span class="badge {% if c.status == 'Missing' %}badge-red{% elif c.status == 'Found Safe' %}badge-green{% else %}badge-amber{% endif %}">{{ c.status }}</span>
+            {% if not c.is_published %}<span class="badge badge-gray">Awaiting verification</span>{% endif %}
+            <span class="small">{{ c.sightings.count }} sighting{{ c.sightings.count|pluralize }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% if can_manage and user.is_staff %}<p class="small">Verify new reports and update statuses in the <a href="{% url 'admin:core_missingchild_changelist' %}">admin panel</a>.</p>{% endif %}
+    {% endif %}
+
+    {# ======================= FAMILIES ======================= #}
+    {% if tab == 'families' %}
+      <div class="stack">
+        {% for f in family_list %}
+          <div class="panel">
+            <div class="between">
+              <div>
+                <h3 class="h4">{{ f.name }}</h3>
+                <span class="small">📍 {{ f.location }} · Assigned: {{ f.assigned_to|default:"Unassigned" }}</span>
+              </div>
+              <span class="badge prio-{{ f.priority|lower }}">{{ f.priority }}</span>
+            </div>
+            <div class="tag-row">{% for n in f.needs_list %}<span class="badge need-badge need-{{ n|lower }}">{{ n }}</span>{% endfor %}</div>
+            <div class="small">RWF {{ f.donated|default:0|intcomma }} donated · {{ f.vol }} volunteer application{{ f.vol|pluralize }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= ORGANIZATIONS ======================= #}
+    {% if tab == 'organizations' %}
+      <div class="mini-cards">
+        {% for o in org_list %}
+          <a class="mini-card" href="{% url 'organizations' %}?q={{ o.name|urlencode }}">
+            <span class="org-logo cat-{{ o.category|lower }}">{{ o.category|slice:":3"|upper }}</span>
+            <strong>{{ o.name }}</strong>
+            <span class="small">{{ o.category }} · {{ o.staff_count }} staff</span>
+            <span class="rating">★ {{ o.rating }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= TALENTS ======================= #}
+    {% if tab == 'talents' %}
+      <div class="stack">
+        {% for t in talent_list %}
+          <div class="panel talent-row">
+            <img src="{{ t.photo_url }}" alt="{{ t.name }}" class="talent-avatar" loading="lazy">
+            <div class="grow">
+              <h3 class="h4">{{ t.name }}</h3>
+              <span class="small">{{ t.category }} · Age {{ t.age }} · {{ t.organization }}</span>
+              <div class="small">RWF {{ t.sponsored|default:0|intcomma }} sponsored</div>
+            </div>
+            <a href="{% url 'talents' %}?category={{ t.category }}" class="btn btn-accent btn-xs">Sponsor</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= MESSAGES ======================= #}
+    {% if tab == 'messages' %}
+      <div class="chart-grid">
+        <div class="panel">
+          <h3 class="h4 panel-head">Inbox</h3>
+          {% for m in inbox %}
+            <div class="msg-row {% if not m.read %}unread{% endif %}">
+              <span class="avatar">{{ m.sender.first_name|default:m.sender.username|first|upper }}</span>
+              <div class="grow">
+                <div class="between"><strong>{{ m.sender.get_full_name|default:m.sender.username }}</strong><span class="small">{{ m.created_at|naturaltime }}</span></div>
+                <div class="small role-line">{{ m.sender.profile.role|default:"User" }}</div>
+                <p class="body body-sm">{{ m.body|linebreaksbr }}</p>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty-state small-empty"><div class="empty-icon">💬</div><p class="body">No messages yet.</p></div>
+          {% endfor %}
+        </div>
+        <div class="panel">
+          <h3 class="h4 panel-head">Compose</h3>
+          <form method="post" action="{% url 'send_message' %}">
+            {% csrf_token %}
+            <label class="field"><span>To</span>{{ message_form.recipient }}</label>
+            <label class="field"><span>Message</span>{{ message_form.body }}</label>
+            <button type="submit" class="btn btn-primary btn-block">Send Message</button>
+          </form>
+          {% if sent %}
+            <h4 class="h4 sent-head">Sent</h4>
+            {% for m in sent %}<div class="small sent-row">To <strong>{{ m.recipient.get_full_name|default:m.recipient.username }}</strong> · {{ m.created_at|naturaltime }}<br>{{ m.body|truncatechars:80 }}</div>{% endfor %}
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# ======================= NOTIFICATIONS ======================= #}
+    {% if tab == 'notifications' %}
+      <div class="between panel-head">
+        <span class="small">{{ notif_list|length }} notification{{ notif_list|length|pluralize }}</span>
+        <button type="button" class="btn btn-primary btn-xs" data-notif-readall-page>Mark all read</button>
+      </div>
+      <div class="stack">
+        {% for item in notif_list %}
+          <div class="notif-card {% if not item.read %}unread{% endif %}" data-notif-id="{{ item.obj.id }}">
+            <span class="notif-icon kind-{{ item.obj.kind }}">{% if item.obj.kind == 'alert' %}🚨{% elif item.obj.kind == 'success' %}✅{% else %}📢{% endif %}</span>
+            <div class="grow">
+              <div class="between"><strong>{{ item.obj.title }}</strong>{% if not item.read %}<i class="unread-dot"></i>{% endif %}</div>
+              <p class="body body-sm">{{ item.obj.body }}</p>
+              <span class="small">{{ item.obj.created_at|naturaltime }}</span>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state small-empty"><div class="empty-icon">🔔</div><p class="body">You're all caught up.</p></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {# ======================= ANALYTICS ======================= #}
+    {% if tab == 'analytics' %}
+      <div class="analytics-grid">
+        {% for a in analytics %}
+          <div class="panel">
+            <div class="small">{{ a.label }}</div>
+            <div class="analytic-value" style="color: {{ a.color }}">{{ a.value }}</div>
+            <div class="small muted">{{ a.sub }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="chart-grid">
+        <div class="panel">
+          <h3 class="h4 panel-head">Resolution Rate by Province</h3>
+          {% for p in province_rows %}
+            <div class="progress-row">
+              <div class="between"><span>{{ p.province }}</span><strong class="blue">{{ p.rate }}%</strong></div>
+              <div class="progress progress-lg"><div style="width: {{ p.rate }}%"></div></div>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="panel">
+          <h3 class="h4 panel-head">Cases by Type</h3>
+          {% for r in type_rows %}
+            <div class="progress-row">
+              <div class="between"><span>{{ r.label }}</span><span class="muted">{{ r.n }}</span></div>
+              <div class="progress progress-amber"><div style="width: {{ r.bar }}%"></div></div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# ======================= SETTINGS ======================= #}
+    {% if tab == 'settings' %}
+      <form method="post" action="{% url 'save_settings' %}" class="stack settings-form">
+        {% csrf_token %}
+        <div class="panel">
+          <h3 class="h4 panel-head">Profile</h3>
+          <label class="field"><span>Full Name</span><input type="text" name="name" value="{{ profile_form.name.value|default:'' }}" required maxlength="120"></label>
+          <div class="grid-2">
+            <label class="field"><span>Email</span><input type="email" value="{{ user.email }}" disabled></label>
+            <label class="field"><span>Phone</span><input type="tel" name="phone" value="{{ profile_form.phone.value|default:'' }}" placeholder="+250 7XX XXX XXX"></label>
+          </div>
+          <label class="field"><span>Role</span><input type="text" value="{{ profile.role }}" disabled></label>
+        </div>
+        <div class="panel">
+          <h3 class="h4 panel-head">Notifications</h3>
+          <label class="switch-row"><span>Email alerts</span><input type="checkbox" name="email_alerts" {% if profile_form.email_alerts.value %}checked{% endif %}><i class="switch"></i></label>
+          <label class="switch-row"><span>SMS alerts for critical cases</span><input type="checkbox" name="sms_alerts" {% if profile_form.sms_alerts.value %}checked{% endif %}><i class="switch"></i></label>
+        </div>
+        <div class="panel">
+          <h3 class="h4 panel-head">Security</h3>
+          <p class="body body-sm">Need a new password? We'll email you a secure reset link.</p>
+          <a href="{% url 'password_reset' %}" class="btn btn-secondary btn-sm">Reset password</a>
+        </div>
+        <button type="submit" class="btn btn-blue btn-lg btn-block">Save Changes</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- NEW REPORT MODAL -->
+<div class="modal-backdrop" id="new-case-modal" hidden>
+  <div class="modal modal-plain" role="dialog" aria-modal="true" aria-labelledby="nc-title">
+    <button type="button" class="modal-x modal-x-dark" data-close-modal aria-label="Close">✕</button>
+    <h3 class="h2" id="nc-title">+ New Report</h3>
+    <form method="post" action="{% url 'dashboard_new_case' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="urgency" value="High">
+      <input type="hidden" name="anonymous" value="">
+      <input type="hidden" name="reporter_name" value="{{ user.get_full_name|default:user.username }}">
+      <input type="hidden" name="reporter_email" value="{{ user.email }}">
+      <label class="field"><span>Case Type</span>
+        <select name="case_type" required>
+          <option value="">Select type…</option>
+          {% for key, label in case_types %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select></label>
+      <div class="grid-2">
+        <label class="field"><span>Child's Name</span><input type="text" name="child_name" required></label>
+        <label class="field"><span>Age</span><input type="number" name="child_age" min="0" max="17" required></label>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>Gender</span><select name="child_gender" required><option value="">Select</option><option>Male</option><option>Female</option></select></label>
+        <label class="field"><span>Province</span><select name="province"><option value="">Select</option>{% for p in provinces %}<option>{{ p }}</option>{% endfor %}</select></label>
+      </div>
+      <label class="field"><span>Location</span><input type="text" name="location" required placeholder="District, sector"></label>
+      <label class="field"><span>Your Phone</span><input type="tel" name="reporter_phone" value="{{ profile.phone }}" required></label>
+      <label class="field"><span>Notes</span><textarea name="description" rows="3" required placeholder="Describe the situation…"></textarea></label>
+      <div class="btn-row-tight">
+        <button type="button" class="btn btn-secondary btn-lg grow" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-blue btn-lg grow">Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

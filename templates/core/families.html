@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="page-header">
+  <div class="container-md center">
+    <div class="eyebrow eyebrow-faint">Community Support</div>
+    <h1 class="page-title">Vulnerable Families</h1>
+    <p class="page-sub">Connect struggling families with the support they need</p>
+  </div>
+</div>
+
+<div class="page-body container-md">
+  <form class="card card-pad filter-card" method="get" data-autosubmit>
+    <div class="label">Filter by Need:</div>
+    <div class="scroll-x chip-row">
+      {% for n in needs_list %}
+        <label class="chip need-{{ n|lower }} {% if n in active_needs %}active{% endif %}">
+          <input type="checkbox" name="need" value="{{ n }}" {% if n in active_needs %}checked{% endif %} hidden>{{ n }}
+        </label>
+      {% endfor %}
+    </div>
+    <div class="label">Priority:</div>
+    <div class="chip-row wrap">
+      {% for p in priorities %}
+        <label class="chip chip-navy {% if priority == p %}active{% endif %}">
+          <input type="radio" name="priority" value="{{ p }}" {% if priority == p %}checked{% endif %} hidden>{{ p }}
+        </label>
+      {% endfor %}
+    </div>
+    <noscript><button class="btn btn-primary btn-sm" type="submit">Filter</button></noscript>
+  </form>
+
+  <div class="card-grid">
+    {% for f in families %}
+      <article class="card card-hover">
+        <div class="card-media">
+          <img src="{{ f.photo_url }}" alt="{{ f.name }}" loading="lazy">
+          <span class="badge badge-pos-tl {% if f.priority == 'Critical' %}badge-red{% elif f.priority == 'High' %}badge-amber{% else %}badge-green{% endif %}">{{ f.priority }} Priority</span>
+          <span class="dark-tag">{{ f.children }} children</span>
+        </div>
+        <div class="card-body">
+          <h3 class="h4">{{ f.name }}</h3>
+          <div class="small">{{ f.location }}</div>
+          <p class="body body-sm">{{ f.description }}</p>
+          <div class="tag-row">{% for n in f.needs_list %}<span class="badge need-badge need-{{ n|lower }}">{{ n }}</span>{% endfor %}</div>
+          {% if f.total_donated %}<div class="small raised">RWF {{ f.total_donated|intcomma }} raised so far</div>{% endif %}
+          <div class="btn-row-tight">
+            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="donate-{{ f.pk }}">Donate</button>
+            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="vol-{{ f.pk }}">Volunteer</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-share="The {{ f.name }} in {{ f.location }} needs support. Help through ChildSafeConnect.">Share</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- donate sheet -->
+      <div class="sheet-backdrop" id="donate-{{ f.pk }}" hidden>
+        <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-label="Donate to {{ f.name }}">
+          <div class="sheet-handle"></div>
+          <div class="sheet-band"><h2>Donate to {{ f.name }}</h2><p>{{ f.location }} · {{ f.children }} children</p></div>
+          <form class="sheet-body amount-form" method="post" action="{% url 'donate' f.pk %}" data-min="500">
+            {% csrf_token %}
+            <p class="body">{{ f.description }}</p>
+            <div class="label">Choose Amount (RWF)</div>
+            <div class="amount-grid">
+              {% for a in amounts %}<button type="button" class="amount-btn {% if a == 5000 %}active{% endif %}" data-amount="{{ a }}">{% widthratio a 1000 1 %}K</button>{% endfor %}
+            </div>
+            <input type="hidden" name="amount" value="5000">
+            <input type="text" inputmode="numeric" class="custom-amount" placeholder="Or enter custom amount…" aria-label="Custom amount">
+            <textarea name="message" rows="2" placeholder="Add a message of support (optional)…"></textarea>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-secondary btn-lg grow" data-close-sheet>Cancel</button>
+              <button type="submit" class="btn btn-accent btn-lg grow-2">Donate RWF <span data-amount-label>5,000</span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- volunteer sheet -->
+      <div class="sheet-backdrop" id="vol-{{ f.pk }}" hidden>
+        <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-label="Volunteer for {{ f.name }}">
+          <div class="sheet-handle"></div>
+          <div class="sheet-band"><h2>Volunteer for {{ f.name }}</h2><p>Help this family in {{ f.location }}</p></div>
+          <form class="sheet-body" method="post" action="{% url 'volunteer' f.pk %}">
+            {% csrf_token %}
+            <label class="field"><span>Your Full Name *</span><input type="text" name="name" required placeholder="Full name" value="{{ user.get_full_name }}"></label>
+            <label class="field"><span>Phone Number *</span><input type="tel" name="phone" required placeholder="+250 7XX XXX XXX"></label>
+            <label class="field"><span>Your Skill</span><input type="text" name="skill" placeholder="Teaching, counseling…"></label>
+            <label class="field"><span>Available Days</span><input type="text" name="available_days" placeholder="Weekends, Mon-Fri…"></label>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-secondary btn-lg grow" data-close-sheet>Cancel</button>
+              <button type="submit" class="btn btn-primary btn-lg grow-2">Submit Application</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon">🏠</div>
+        <div class="h2">No families match these filters</div>
+        <a href="{% url 'families' %}" class="btn btn-secondary btn-sm">Clear filters</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

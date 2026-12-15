@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div class="container-md center">
+    <div class="eyebrow eyebrow-faint">Talent Support</div>
+    <h1 class="page-title">Talented Children</h1>
+    <p class="page-sub">Discover extraordinary talent. Sponsor their journey. Shape Rwanda's future.</p>
+  </div>
+</div>
+
+<div class="page-body container-md">
+  <form class="card card-pad filter-card" method="get" data-autosubmit>
+    <div class="scroll-x chip-row">
+      {% for c in categories %}
+        <label class="chip chip-navy {% if category == c %}active{% endif %}">
+          <input type="radio" name="category" value="{{ c }}" {% if category == c %}checked{% endif %} hidden>{{ c }}
+        </label>
+      {% endfor %}
+    </div>
+    <noscript><button class="btn btn-primary btn-sm" type="submit">Filter</button></noscript>
+  </form>
+
+  <div class="card-grid card-grid-260">
+    {% for child in talents %}
+      <article class="card card-hover" data-open-sheet="profile-{{ child.pk }}" tabindex="0">
+        <div class="card-media card-media-tall">
+          <img src="{{ child.photo_url }}" alt="{{ child.name }}" loading="lazy">
+          <span class="badge badge-pos-tl cat-badge cat-{{ child.category|lower }}">{{ child.category }}</span>
+          <span class="dark-tag">Age {{ child.age }}</span>
+        </div>
+        <div class="card-body">
+          <h3 class="h4">{{ child.name }}</h3>
+          <p class="small talent-line">{{ child.talent }}</p>
+          <p class="small">{{ child.achievements }}</p>
+          <div class="inset needs-box">{{ child.needs }}</div>
+          <div class="btn-row-tight">
+            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="sponsor-{{ child.pk }}">Sponsor</button>
+            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="profile-{{ child.pk }}">Profile</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-share="Meet {{ child.name }}, {{ child.age }} — {{ child.talent }}. Support their talent on ChildSafeConnect.">Share</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- profile sheet -->
+      <div class="sheet-backdrop" id="profile-{{ child.pk }}" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="{{ child.name }}">
+          <div class="sheet-handle"></div>
+          <div class="sheet-band sheet-band-row">
+            <img src="{{ child.photo_url }}" alt="" class="sheet-avatar">
+            <div><h2>{{ child.name }}</h2><span class="badge badge-glass">{{ child.category }} · Age {{ child.age }}</span></div>
+          </div>
+          <div class="sheet-body">
+            <div class="def"><div class="eyebrow">Talent</div><div class="body">{{ child.talent }}</div></div>
+            <div class="def"><div class="eyebrow">Achievements</div><div class="body">{{ child.achievements }}</div></div>
+            <div class="def"><div class="eyebrow">Support Needed</div><div class="body">{{ child.needs }}</div></div>
+            <div class="def"><div class="eyebrow">Organization</div><div class="body">{{ child.organization }}</div></div>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-accent btn-lg grow" data-open-sheet="sponsor-{{ child.pk }}">Sponsor This Child</button>
+              <a class="btn btn-secondary btn-lg grow" href="{% url 'organizations' %}?q={{ child.organization|urlencode }}">Contact Org</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- sponsor sheet -->
+      <div class="sheet-backdrop" id="sponsor-{{ child.pk }}" hidden>
+        <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-label="Sponsor {{ child.name }}">
+          <div class="sheet-handle"></div>
+          <div class="sheet-band sheet-band-row">
+            <img src="{{ child.photo_url }}" alt="" class="sheet-avatar sheet-avatar-sm">
+            <div><h2>Sponsor {{ child.name }}</h2><p>{{ child.category }} · Age {{ child.age }} · {{ child.organization }}</p></div>
+          </div>
+          <form class="sheet-body amount-form" method="post" action="{% url 'sponsor' child.pk %}" data-min="1000">
+            {% csrf_token %}
+            <div class="inset needs-box">Needs: {{ child.needs }}</div>
+            <div class="toggle-row">
+              <label class="toggle-opt active"><input type="radio" name="frequency" value="once" checked hidden>One-time</label>
+              <label class="toggle-opt"><input type="radio" name="frequency" value="monthly" hidden>Monthly</label>
+            </div>
+            <div class="label">Select Amount (RWF)</div>
+            <div class="amount-grid">
+              {% for a in amounts %}<button type="button" class="amount-btn {% if a == 10000 %}active{% endif %}" data-amount="{{ a }}">{% widthratio a 1000 1 %}K</button>{% endfor %}
+            </div>
+            <input type="hidden" name="amount" value="10000">
+            <textarea name="message" rows="2" placeholder="Message of encouragement (optional)…"></textarea>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-secondary btn-lg grow" data-close-sheet>Cancel</button>
+              <button type="submit" class="btn btn-accent btn-lg grow-2">Sponsor RWF <span data-amount-label>10,000</span><span data-period></span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon">⭐</div>
+        <div class="h2">No children in this category yet</div>
+        <a href="{% url 'talents' %}" class="btn btn-secondary btn-sm">Show all</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+<div class="table-wrap">
+  <table class="case-table">
+    <thead>
+      <tr><th>Case ID</th><th>Type</th><th>Child / Family</th><th>Location</th><th>Priority</th><th>Status</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for c in cases %}
+        <tr>
+          <td class="case-id">{{ c.reference }}</td>
+          <td>{{ c.get_case_type_display }}</td>
+          <td><strong>{{ c.display_name }}</strong></td>
+          <td class="muted">📍 {{ c.location }}</td>
+          <td><span class="badge prio-{{ c.urgency|lower }}">{{ c.urgency }}</span></td>
+          <td><span class="badge status-{{ c.status|slugify }}">{{ c.status }}</span></td>
+          <td class="muted nowrap">{{ c.created_at|date:"Y-m-d" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="center muted">No cases yet. <a href="{% url 'report_case' %}">Report a case</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

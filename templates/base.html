@@ -1,0 +1,292 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="ChildSafeConnect — Rwanda's national child protection platform.">
+  <title>{% block title %}{{ page_title }}{% endblock %} · ChildSafeConnect</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script>
+    document.documentElement.classList.replace('no-js', 'js');
+    // Apply saved dark mode before the page paints (avoids a white flash)
+    try { if (localStorage.getItem('csc-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body class="page-{{ current_page|default:'other' }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <a href="{% url 'home' %}" class="logo" aria-label="ChildSafeConnect home">
+        <span class="logo-mark">🛡️</span>
+        <span class="logo-text desktop-only">ChildSafeConnect</span>
+      </a>
+      <span class="mobile-only mobile-title">{{ page_title }}</span>
+
+      <nav class="nav-links desktop-only" aria-label="Main">
+        {% for label, name in nav_items %}
+          <a href="{% url name %}" class="nav-link {% if current_page == name %}active{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="notif-btn" type="button" title="Notifications" aria-label="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-dot {% if not user.is_authenticated or notif_unread %}show{% endif %}" id="notif-dot"></span>
+        </button>
+        <button class="icon-btn" id="theme-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg class="moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        {% if user.is_authenticated %}
+          <div class="user-menu desktop-only">
+            <button class="user-btn" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="avatar">{{ user.first_name|default:user.username|first|upper }}</span>
+              <span class="user-name">{{ user.first_name|default:user.username }}</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="dropdown" id="user-dropdown" hidden>
+              <div class="dropdown-head">
+                <strong>{{ user.get_full_name|default:user.username }}</strong>
+                <span>{{ user_role }}</span>
+              </div>
+              <a href="{% url 'dashboard' %}">Dashboard</a>
+              <a href="{% url 'dashboard' %}?tab=settings">My Profile</a>
+              {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin Panel</a>{% endif %}
+              <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="danger-link">Sign out</button></form>
+            </div>
+          </div>
+        {% else %}
+          <button class="btn btn-secondary btn-xs desktop-only" type="button" data-open-auth="login">Sign in</button>
+          <button class="btn btn-primary btn-xs desktop-only" type="button" data-open-auth="register">Register</button>
+        {% endif %}
+
+        <button class="icon-btn mobile-only" id="drawer-btn" type="button" aria-label="Open menu" aria-expanded="false">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MOBILE DRAWER ===================== -->
+  <div class="overlay" id="drawer-overlay" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Menu">
+    <div class="drawer-profile">
+      <span class="avatar avatar-lg">{% if user.is_authenticated %}{{ user.first_name|default:user.username|first|upper }}{% else %}?{% endif %}</span>
+      <div>
+        <strong>{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% else %}Guest{% endif %}</strong>
+        <span>{% if user.is_authenticated %}{{ user_role }}{% else %}Not signed in{% endif %}</span>
+      </div>
+    </div>
+    <nav class="drawer-links">
+      {% for label, name in nav_items %}
+        <a href="{% url name %}" class="{% if current_page == name %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="drawer-foot">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-secondary btn-block btn-danger-outline" type="submit">Sign out</button></form>
+      {% else %}
+        <button class="btn btn-primary btn-block" type="button" data-open-auth="login">Sign in</button>
+        <button class="btn btn-secondary btn-block" type="button" data-open-auth="register">Create account</button>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- ===================== PAGE ===================== -->
+  <main id="main" class="page-enter">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="logo-mark logo-mark-sm">🛡️</span> ChildSafeConnect</div>
+        <p class="footer-about">Rwanda's national child protection platform connecting communities, NGOs, and government agencies.</p>
+        <div class="lang-switch">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="fr">Français</button>
+          <button type="button" data-lang="rw">Kinyarwanda</button>
+        </div>
+        <div class="socials">
+          <a href="#" aria-label="Facebook">f</a><a href="#" aria-label="X / Twitter">t</a><a href="#" aria-label="LinkedIn">in</a><a href="#" aria-label="YouTube">yt</a>
+        </div>
+      </div>
+      <div>
+        <div class="eyebrow eyebrow-light">Quick Links</div>
+        {% for label, name in nav_items %}<a class="footer-link" href="{% url name %}">{{ label }}</a>{% endfor %}
+      </div>
+      <div>
+        <div class="eyebrow eyebrow-light">Emergency Contacts</div>
+        {% for label, number in emergency_contacts %}
+          <div class="footer-contact">
+            <span>{{ label }}</span>
+            <a href="tel:{{ number|cut:' ' }}">{{ number }}</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© {% now "Y" %} ChildSafeConnect. All rights reserved. Republic of Rwanda.</p>
+      <div><a href="#">Privacy Policy</a><a href="#">Terms of Use</a><a href="#">Child Protection Policy</a></div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <!-- ===================== MOBILE BOTTOM NAV ===================== -->
+  <nav class="mobile-nav mobile-only" aria-label="Quick">
+    <a href="{% url 'home' %}" class="{% if current_page == 'home' %}active{% endif %}">
+      <span class="mn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span>Home</span></a>
+    <a href="{% url 'missing_children' %}" class="{% if current_page == 'missing_children' %}active{% endif %}">
+      <span class="mn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><span>Search</span></a>
+    <a href="{% url 'report_case' %}" class="accent">
+      <span class="mn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span>Report</span></a>
+    <a href="{% url 'organizations' %}" class="{% if current_page == 'organizations' %}active{% endif %}">
+      <span class="mn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg></span><span>Orgs</span></a>
+    <a href="{% url 'dashboard' %}" class="{% if current_page == 'dashboard' %}active{% endif %}">
+      <span class="mn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>{% if notif_unread %}<b class="mn-badge">{% if notif_unread > 9 %}9+{% else %}{{ notif_unread }}{% endif %}</b>{% endif %}</span><span>Dashboard</span></a>
+  </nav>
+
+  <!-- ===================== FLOATING SOS ===================== -->
+  {% if current_page != 'report_case' %}
+  <a href="{% url 'report_case' %}?type=abuse" class="sos-btn pulse-red desktop-only" title="Report Emergency">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>SOS</span>
+  </a>
+  {% endif %}
+
+  <!-- ===================== CHAT WIDGET ===================== -->
+  <button class="chat-fab" id="chat-fab" type="button" aria-label="Open chat assistant" aria-expanded="false">
+    <svg class="chat-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <svg class="chat-close" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <section class="chat-panel" id="chat-panel" hidden aria-label="CSC Assistant">
+    <div class="chat-head">
+      <span class="chat-logo">🛡️</span>
+      <div>
+        <strong>CSC Assistant</strong>
+        <small><i class="online-dot"></i> Online · Replies instantly</small>
+      </div>
+      <button type="button" class="chat-x" id="chat-x" aria-label="Close chat">✕</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs" aria-live="polite"></div>
+    <div class="chat-quick">
+      <button type="button" data-quick="Report a case">Report a case</button>
+      <button type="button" data-quick="Find missing child">Find missing child</button>
+      <button type="button" data-quick="Emergency help">Emergency help</button>
+      <button type="button" data-quick="Find organizations">Find organizations</button>
+      <button type="button" data-quick="Support a child">Support a child</button>
+    </div>
+    <form class="chat-input" id="chat-form" autocomplete="off">
+      <input id="chat-text" type="text" placeholder="Type your message…" maxlength="500" aria-label="Message">
+      <button type="submit" aria-label="Send"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+    </form>
+  </section>
+
+  <!-- ===================== NOTIFICATION PANEL ===================== -->
+  <div class="notif-backdrop" id="notif-backdrop" hidden></div>
+  <section class="notif-panel" id="notif-panel" hidden aria-label="Notifications">
+    <div class="notif-head">
+      <div class="notif-title"><h3>Notifications</h3><span class="count-badge" id="notif-count" hidden></span></div>
+      <div class="notif-head-actions">
+        <button type="button" class="link-btn" id="notif-readall">Mark all read</button>
+        <button type="button" class="icon-btn icon-btn-sm" id="notif-close" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="notif-filters">
+      <button type="button" class="chip active" data-nfilter="all">All</button>
+      <button type="button" class="chip" data-nfilter="unread">Unread</button>
+    </div>
+    <div class="notif-list" id="notif-list"><div class="skeleton-list"><i></i><i></i><i></i></div></div>
+    <div class="notif-foot">
+      {% if user.is_authenticated %}<a href="{% url 'dashboard' %}?tab=notifications">View all in dashboard →</a>{% else %}<span>Sign in to save your notification settings</span>{% endif %}
+    </div>
+  </section>
+
+  <!-- ===================== AUTH MODAL ===================== -->
+  {% if not user.is_authenticated %}
+  <div class="modal-backdrop" id="auth-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div class="modal-head">
+        <button type="button" class="modal-x" data-close-modal aria-label="Close">✕</button>
+        <span class="logo-mark logo-mark-glass">🛡️</span>
+        <div>
+          <h2 id="auth-title" data-auth-title>Welcome Back</h2>
+          <p data-auth-sub>Sign in to your account</p>
+        </div>
+      </div>
+      <div class="tabs" data-auth-tabs>
+        <button type="button" class="tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="tab" data-auth-tab="register">Register</button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{% url 'login' %}" data-auth-pane="login" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <label class="field"><span>Email Address</span><input type="email" name="email" placeholder="you@example.com" required></label>
+          <label class="field"><span>Password</span><input type="password" name="password" placeholder="••••••••" required minlength="6"></label>
+          <button type="button" class="link-btn" data-auth-tab="forgot">Forgot password?</button>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+          <p class="center muted small">Don't have an account? <button type="button" class="link-btn" data-auth-tab="register">Register</button></p>
+        </form>
+
+        <form method="post" action="{% url 'register' %}" data-auth-pane="register" hidden novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'dashboard' %}">
+          <label class="field"><span>Full Name</span><input type="text" name="name" placeholder="Your full name" required></label>
+          <label class="field"><span>Email Address</span><input type="email" name="email" placeholder="you@example.com" required></label>
+          <label class="field"><span>Phone Number</span><input type="tel" name="phone" placeholder="+250 7XX XXX XXX"></label>
+          <label class="field"><span>Your Role</span>
+            <select name="role" required>
+              <option value="">Select your role…</option>
+              <option>Parent / Guardian</option><option>Community Member</option><option>Social Worker</option>
+              <option>Police Officer</option><option>NGO Staff</option><option>Adoption Agency</option><option>Talent Sponsor</option>
+            </select>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>Password</span><input type="password" name="password" placeholder="••••••" required minlength="6"></label>
+            <label class="field"><span>Confirm</span><input type="password" name="confirm" placeholder="••••••" required minlength="6" data-match="password"></label>
+          </div>
+          <button type="submit" class="btn btn-accent btn-block btn-lg">Create Account</button>
+        </form>
+
+        <form method="post" action="{% url 'password_reset' %}" data-auth-pane="forgot" hidden novalidate>
+          {% csrf_token %}
+          <p class="muted">Enter your email and we'll send you a secure reset link.</p>
+          <label class="field"><span>Email Address</span><input type="email" name="email" placeholder="you@example.com" required></label>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Send Reset Link</button>
+          <button type="button" class="btn btn-secondary btn-block btn-lg" data-auth-tab="login">Back to Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ===================== TOASTS (Django messages) ===================== -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite">
+    {% for message in messages %}
+      <div class="toast toast-{{ message.tags|default:'info' }}"><span class="toast-dot"></span><span class="toast-text">{{ message }}</span><button type="button" class="toast-x" aria-label="Dismiss">✕</button></div>
+    {% endfor %}
+  </div>
+
+  {% csrf_token %}
+  <script>
+    window.CSC = {
+      chatUrl: "{% url 'api_chat' %}",
+      notifUrl: "{% url 'api_notifications' %}",
+      notifActionUrl: "{% url 'api_notification_action' %}",
+      authenticated: {{ user.is_authenticated|yesno:"true,false" }}
+    };
+  </script>
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

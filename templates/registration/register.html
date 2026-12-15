@@ -1,0 +1,20 @@
+{% extends "registration/_auth_base.html" %}
+{% block title %}Register{% endblock %}
+{% block heading %}Join ChildSafeConnect{% endblock %}
+{% block sub %}Create your free account{% endblock %}
+{% block form %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="error-box">{{ e }}</div>{% endfor %}
+  {% include "registration/_field.html" with field=form.name %}
+  {% include "registration/_field.html" with field=form.email %}
+  {% include "registration/_field.html" with field=form.phone %}
+  {% include "registration/_field.html" with field=form.role %}
+  <div class="grid-2">
+    {% include "registration/_field.html" with field=form.password %}
+    {% include "registration/_field.html" with field=form.confirm %}
+  </div>
+  <button type="submit" class="btn btn-accent btn-block btn-lg">Create Account</button>
+  <p class="center muted small">Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+</form>
+{% endblock %}

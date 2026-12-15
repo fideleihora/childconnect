@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div class="container-md center">
+    <div class="eyebrow eyebrow-faint">Missing Children Registry</div>
+    <h1 class="page-title">Help Find a Missing Child</h1>
+    <p class="page-sub">Report sightings and help reunite families</p>
+    <div class="hotline-box">
+      <div class="hotline-label">Emergency Hotline</div>
+      <a href="tel:116" class="hotline-number">116 / +250 788 311 101</a>
+    </div>
+  </div>
+</div>
+
+<div class="page-body container-md">
+  <form class="card card-pad filter-card" method="get" data-autosubmit>
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="Search by name or location…" aria-label="Search by name or location">
+    </div>
+    <div class="row-2">
+      <select name="gender" aria-label="Gender">
+        <option value="All" {% if gender == 'All' %}selected{% endif %}>Gender: All</option>
+        <option value="Male" {% if gender == 'Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if gender == 'Female' %}selected{% endif %}>Female</option>
+      </select>
+      <select name="status" aria-label="Status">
+        <option value="All">Status: All</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="small result-count">Showing <strong>{{ children|length }}</strong> of {{ total }} cases</div>
+    <noscript><button class="btn btn-primary btn-sm" type="submit">Filter</button></noscript>
+  </form>
+
+  <div class="card-grid">
+    {% for child in children %}
+      <article class="card card-hover child-card" id="child-{{ child.pk }}" data-open-sheet="sheet-child-{{ child.pk }}" tabindex="0">
+        <div class="card-media">
+          <img src="{{ child.image }}" alt="{{ child.name }}" loading="lazy">
+          <span class="badge badge-pos-tr {% if child.status == 'Missing' %}badge-red{% elif child.status == 'Found Safe' %}badge-green{% else %}badge-amber{% endif %}">{{ child.status }}</span>
+        </div>
+        <div class="card-body">
+          <h3 class="h4">{{ child.name }}</h3>
+          <dl class="mini-grid">
+            <div><dt>Age</dt><dd>{{ child.age }} yrs</dd></div>
+            <div><dt>Gender</dt><dd>{{ child.gender }}</dd></div>
+            <div><dt>Missing</dt><dd>{{ child.date_missing|date:"Y-m-d" }}</dd></div>
+            <div><dt>Location</dt><dd>{{ child.location }}</dd></div>
+          </dl>
+          <div class="btn-row-tight">
+            <button type="button" class="btn btn-primary btn-sm grow" data-open-sheet="sheet-child-{{ child.pk }}">View Details</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-share="Missing child: {{ child.name }}, {{ child.age }}, last seen {{ child.location }}. Call 116 with any information.">Share</button>
+            <button type="button" class="btn btn-secondary btn-sm btn-danger-outline" data-open-sheet="sheet-sight-{{ child.pk }}">Seen</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- detail sheet -->
+      <div class="sheet-backdrop" id="sheet-child-{{ child.pk }}" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="{{ child.name }}">
+          <div class="sheet-handle"></div>
+          <img class="sheet-img" src="{{ child.image }}" alt="{{ child.name }}">
+          <div class="sheet-body">
+            <div class="between">
+              <h2 class="h1">{{ child.name }}</h2>
+              <span class="badge {% if child.status == 'Missing' %}badge-red{% elif child.status == 'Found Safe' %}badge-green{% else %}badge-amber{% endif %}">{{ child.status }}</span>
+            </div>
+            <p class="body">{{ child.description }}</p>
+            <dl class="inset mini-grid">
+              <div><dt>Age</dt><dd>{{ child.age }} years</dd></div>
+              <div><dt>Gender</dt><dd>{{ child.gender }}</dd></div>
+              <div><dt>Date Missing</dt><dd>{{ child.date_missing|date:"Y-m-d" }}</dd></div>
+              <div><dt>Last Location</dt><dd>{{ child.location }}</dd></div>
+            </dl>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-primary btn-lg grow" data-open-sheet="sheet-sight-{{ child.pk }}">Report Sighting</button>
+              <button type="button" class="btn btn-secondary btn-lg grow" data-share="Missing child: {{ child.name }}, {{ child.age }}, last seen {{ child.location }}. Call 116 with any information.">Share Alert</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- sighting sheet -->
+      <div class="sheet-backdrop" id="sheet-sight-{{ child.pk }}" hidden>
+        <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-label="Report sighting">
+          <div class="sheet-handle"></div>
+          <div class="sheet-band">
+            <h2>Report a Sighting</h2>
+            <p>{{ child.name }} · {{ child.age }} yrs · last seen {{ child.location }}</p>
+          </div>
+          <form class="sheet-body" method="post" action="{% url 'report_sighting' child.pk %}">
+            {% csrf_token %}
+            <label class="field"><span>Where did you see the child? *</span><input type="text" name="location" required placeholder="Place, street, landmark"></label>
+            <label class="field"><span>Details</span><textarea name="details" rows="3" placeholder="Time, clothing, who they were with…"></textarea></label>
+            <div class="grid-2">
+              <label class="field"><span>Your Name</span><input type="text" name="reporter_name" value="{{ user.get_full_name }}"></label>
+              <label class="field"><span>Your Phone</span><input type="tel" name="reporter_phone" placeholder="+250 7XX XXX XXX"></label>
+            </div>
+            <div class="btn-row-tight">
+              <button type="button" class="btn btn-secondary btn-lg grow" data-close-sheet>Cancel</button>
+              <button type="submit" class="btn btn-danger btn-lg grow-2">Send to Authorities</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="h2">No results found</div>
+        <p class="body">Try adjusting your search filters</p>
+        <a href="{% url 'missing_children' %}" class="btn btn-secondary btn-sm">Clear filters</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

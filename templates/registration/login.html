@@ -1,0 +1,16 @@
+{% extends "registration/_auth_base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block heading %}Welcome Back{% endblock %}
+{% block sub %}Sign in to your account{% endblock %}
+{% block form %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% for e in form.non_field_errors %}<div class="error-box">{{ e }}</div>{% endfor %}
+  {% include "registration/_field.html" with field=form.email %}
+  {% include "registration/_field.html" with field=form.password %}
+  <a class="link-btn" href="{% url 'password_reset' %}">Forgot password?</a>
+  <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+  <p class="center muted small">Don't have an account? <a href="{% url 'register' %}">Register</a></p>
+</form>
+{% endblock %}
