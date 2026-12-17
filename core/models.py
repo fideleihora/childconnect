@@ -34,12 +34,18 @@ class Profile(models.Model):
         ("Talent Sponsor", "Talent Sponsor"),
         ("Administrator", "Administrator"),
     ]
-    # Roles that may see and manage every case, not only their own
-    CASE_MANAGER_ROLES = {"Social Worker", "Police Officer", "Administrator"}
+    # These roles may see and manage every case, but only after an administrator approves the account
+    APPROVAL_ROLES = {"Social Worker", "Police Officer"}
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     role = models.CharField(max_length=40, choices=ROLES, default="Community Member")
     phone = models.CharField(max_length=30, blank=True)
+    # Set by an administrator only, after checking the person's identity
+    approved = models.BooleanField(default=False, help_text="Lets a social worker or police officer see and manage every case.")
+    # Set by an administrator only. Linking an account to a verified organization
+    # is what gives it access to vulnerable families and talented children.
+    organization = models.ForeignKey("Organization", null=True, blank=True, on_delete=models.SET_NULL, related_name="members",
+                                     help_text="Gives this person access to vulnerable families and talented children.")
     email_alerts = models.BooleanField(default=True)
     sms_alerts = models.BooleanField(default=True)
 
@@ -48,7 +54,25 @@ class Profile(models.Model):
 
     @property
     def can_manage_cases(self):
-        return self.user.is_staff or self.role in self.CASE_MANAGER_ROLES
+        if self.user.is_staff or self.role == "Administrator":
+            return True
+        return self.role in self.APPROVAL_ROLES and self.approved
+
+    @property
+    def awaiting_approval(self):
+        return self.role in self.APPROVAL_ROLES and not self.can_manage_cases
+
+    @property
+    def role_label(self):
+        """Role shown to other people, so nobody can pass as a verified officer."""
+        return f"{self.role} (not verified)" if self.awaiting_approval else self.role
+
+    @property
+    def can_view_records(self):
+        """Vulnerable families and talented children: administrators and verified organizations only."""
+        if self.user.is_staff or self.role == "Administrator":
+            return True
+        return self.organization is not None and self.organization.verified
 
 
 class MissingChild(models.Model):
@@ -188,6 +212,8 @@ class Sponsorship(models.Model):
 
 class Organization(models.Model):
     CATEGORIES = ["NGOs", "Government", "Police", "Health", "Education", "International"]
+    ICONS = {"NGOs": "heart", "Government": "landmark", "Police": "shield", "Health": "medical",
+             "Education": "book", "International": "globe"}
 
     name = models.CharField(max_length=150)
     category = models.CharField(max_length=20, choices=[(c, c) for c in CATEGORIES])
@@ -206,6 +232,10 @@ class Organization(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def icon(self):
+        return self.ICONS.get(self.category, "building")
 
     @property
     def services_list(self):

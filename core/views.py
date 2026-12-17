@@ -1,5 +1,6 @@
 import datetime
 import json
+from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
@@ -15,7 +16,7 @@ from django.utils.timesince import timesince
 from django.views.decorators.http import require_POST
 
 from .chatbot import get_bot_reply
-from .context_processors import visible_notifications
+from .context_processors import RESTRICTED_PAGES, visible_notifications
 from .forms import (
     CaseReportForm, DonationForm, LoginForm, MessageForm, ProfileForm, RegisterForm,
     SightingForm, SponsorshipForm, VolunteerForm, validate_uploads,
@@ -49,6 +50,17 @@ def get_profile(user):
     return profile
 
 
+def records_access_required(view):
+    """Only administrators and verified organizations may open the page."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not get_profile(request.user).can_view_records:
+            return render(request, "core/restricted.html", status=403)
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
 # ---------------------------------------------------------------- public pages
 
 def home(request):
@@ -58,13 +70,22 @@ def home(request):
         {"label": "Districts Covered", "target": 30, "suffix": "/30"},
         {"label": "Hotline", "target": 24, "suffix": "/7"},
     ]
+    allowed = request.user.is_authenticated and get_profile(request.user).can_view_records
+    report = reverse("report_case")
+    # Visitors can still ask for help; only authorized accounts can open the records
+    if allowed:
+        family_link = ("View Families", reverse("families"))
+        talent_link = ("View Children", reverse("talents"))
+    else:
+        family_link = ("Request Support", report + "?type=vulnerable")
+        talent_link = ("Refer a Child", report + "?type=talent")
     services = [
-        ("#B91C1C", "MC", "Missing Children", "Report missing children with photos, location and physical description for rapid coordinated response.", "Report Missing Child", "missing_children"),
-        ("#047857", "VF", "Vulnerable Families", "Connect struggling families with emergency food, shelter, medical and educational assistance.", "Request Support", "families"),
-        ("#D97706", "TC", "Talented Children", "Identify gifted children and connect them with sponsors, mentors and educational opportunities.", "Explore Talents", "talents"),
-        ("#1D4ED8", "RC", "Report a Case", "Securely submit abuse, neglect, trafficking or emergency reports with optional anonymity.", "Submit Report", "report_case"),
-        ("#6D28D9", "OR", "Organizations", "Find and contact verified child protection organizations across all 30 Rwandan districts.", "Find Organizations", "organizations"),
-        ("#1A2E51", "DB", "Case Dashboard", "Track case progress, manage reports and view analytics for social workers and coordinators.", "Open Dashboard", "dashboard"),
+        ("search", "Missing Children", "Report missing children with photos, location and physical description for rapid coordinated response.", "Search the Registry", reverse("missing_children")),
+        ("users", "Vulnerable Families", "Connect struggling families with emergency food, shelter, medical and educational assistance.", *family_link),
+        ("award", "Talented Children", "Identify gifted children and connect them with sponsors, mentors and educational opportunities.", *talent_link),
+        ("file-text", "Report a Case", "Securely submit abuse, neglect, trafficking or emergency reports with optional anonymity.", "Submit Report", report),
+        ("building", "Organizations", "Find and contact verified child protection organizations across all 30 Rwandan districts.", "Find Organizations", reverse("organizations")),
+        ("grid", "Case Dashboard", "Track case progress, manage reports and view analytics for social workers and coordinators.", "Open Dashboard", reverse("dashboard")),
     ]
     steps = [
         ("01", "Create Account", "Register in 60 seconds. All roles supported — community member to social worker."),
@@ -75,12 +96,12 @@ def home(request):
         ("06", "Resolution", "Child is safe. Family is supported. Case is documented and closed officially."),
     ]
     roles = [
-        ("PR", "#1D4ED8", "Parent / Guardian", ["Report missing child", "Request family support", "Track case status"]),
-        ("CM", "#047857", "Community Member", ["Report incidents", "Share sighting info", "Volunteer locally"]),
-        ("SW", "#6D28D9", "Social Worker", ["Verify & manage cases", "Coordinate with families", "Assign services"]),
-        ("PO", "#1A2E51", "Police Officer", ["Receive live alerts", "Investigate cases", "Coordinate rescue"]),
-        ("NG", "#D97706", "NGO Partner", ["Offer programs", "Manage donations", "Publish opportunities"]),
-        ("SP", "#B91C1C", "Talent Sponsor", ["Discover talent", "Sponsor education", "Track progress"]),
+        ("user", "Parent / Guardian", ["Report missing child", "Request family support", "Track case status"]),
+        ("users", "Community Member", ["Report incidents", "Share sighting info", "Volunteer locally"]),
+        ("clipboard", "Social Worker", ["Verify & manage cases", "Coordinate with families", "Assign services"]),
+        ("shield", "Police Officer", ["Receive live alerts", "Investigate cases", "Coordinate rescue"]),
+        ("building", "NGO Partner", ["Offer programs", "Manage donations", "Publish opportunities"]),
+        ("award", "Talent Sponsor", ["Work with partner organizations", "Support education", "Refer gifted children"]),
     ]
     return render(request, "core/home.html", {
         "stats": stats, "services": services, "steps": steps, "roles": roles,
@@ -136,6 +157,7 @@ def report_sighting(request, pk):
     return redirect(reverse("missing_children") + f"#child-{child.pk}")
 
 
+@records_access_required
 def families(request):
     active_needs = [n for n in request.GET.getlist("need") if n in Family.NEEDS]
     priority = request.GET.get("priority", "All")
@@ -154,6 +176,7 @@ def families(request):
     })
 
 
+@records_access_required
 @require_POST
 def donate(request, pk):
     family = get_object_or_404(Family, pk=pk)
@@ -161,7 +184,7 @@ def donate(request, pk):
     if form.is_valid():
         donation = form.save(commit=False)
         donation.family = family
-        donation.donor = request.user if request.user.is_authenticated else None
+        donation.donor = request.user
         donation.save()
         messages.success(request, f"RWF {donation.amount:,} donated to {family.name}. Thank you!")
     else:
@@ -169,6 +192,7 @@ def donate(request, pk):
     return redirect("families")
 
 
+@records_access_required
 @require_POST
 def volunteer(request, pk):
     family = get_object_or_404(Family, pk=pk)
@@ -183,6 +207,7 @@ def volunteer(request, pk):
     return redirect("families")
 
 
+@records_access_required
 def talents(request):
     category = request.GET.get("category", "All")
     qs = TalentedChild.objects.all()
@@ -194,6 +219,7 @@ def talents(request):
     })
 
 
+@records_access_required
 @require_POST
 def sponsor(request, pk):
     child = get_object_or_404(TalentedChild, pk=pk)
@@ -201,7 +227,7 @@ def sponsor(request, pk):
     if form.is_valid():
         s = form.save(commit=False)
         s.child = child
-        s.sponsor = request.user if request.user.is_authenticated else None
+        s.sponsor = request.user
         s.save()
         period = "/month" if s.frequency == "monthly" else " one-time"
         messages.success(request, f"You are sponsoring {child.name} with RWF {s.amount:,}{period}. Thank you!")
@@ -270,13 +296,11 @@ def report_case(request):
             initial["case_type"] = request.GET["type"]
         form = CaseReportForm(initial=initial)
 
-    case_types = [
-        ("missing", "Missing Child", "🔍", "#B91C1C"), ("abuse", "Abuse", "⚠️", "#B71C1C"),
-        ("neglect", "Neglect", "💔", "#FF5722"), ("vulnerable", "Vulnerable Family", "👨‍👩‍👧", "#26A69A"),
-        ("medical", "Medical Emergency", "🏥", "#B91C1C"), ("trafficking", "Trafficking", "🚫", "#B71C1C"),
-        ("labor", "Child Labor", "⚙️", "#FF6F00"), ("street", "Street Child", "🏠", "#7B1FA2"),
-        ("adoption", "Adoption", "❤️", "#1D4ED8"), ("talent", "Talent Support", "⭐", "#D97706"),
-    ]
+    icons = {
+        "missing": "search", "abuse": "alert", "neglect": "user-x", "vulnerable": "users", "medical": "medical",
+        "trafficking": "ban", "labor": "briefcase", "street": "map-pin", "adoption": "heart", "talent": "award",
+    }
+    case_types = [(key, label, icons[key]) for key, label in Case.TYPES]
     return render(request, "core/report_case.html", {
         "form": form, "case_types": case_types,
         "step_labels": ["Case Type", "Child Info", "Your Info", "Incident", "Review"],
@@ -299,7 +323,7 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.user)
         get_profile(form.user)
-        messages.success(request, f"Welcome back, {form.user.first_name or form.user.username}! 🎉")
+        messages.success(request, f"Welcome back, {form.user.first_name or form.user.username}!")
         return redirect(_safe_next(request, reverse("dashboard")))
     return render(request, "registration/login.html", {"form": form, "next": request.GET.get("next", "")})
 
@@ -315,6 +339,12 @@ def register_view(request):
             user=user, kind="info", title="Welcome to ChildSafeConnect",
             body="Your account is ready. You can now report cases, track their status and receive alerts.",
         )
+        if user.profile.awaiting_approval:
+            for admin_user in User.objects.filter(is_staff=True, is_active=True):
+                Notification.objects.create(
+                    user=admin_user, kind="alert", title="Account waiting for approval",
+                    body=f"{user.get_full_name()} ({user.email}) registered as {user.profile.role}. Verify them, then tick Approved under Profiles in the admin panel.",
+                )
         messages.success(request, f"Welcome, {user.first_name}! Your account has been created.")
         return redirect(_safe_next(request, reverse("dashboard")))
     return render(request, "registration/register.html", {"form": form})
@@ -329,11 +359,12 @@ def logout_view(request):
 
 # ---------------------------------------------------------------- dashboard
 
+# (icon, label, tab)
 SIDEBAR = [
-    ("📊", "Overview", "overview"), ("📋", "My Reports", "reports"), ("📁", "Cases", "cases"),
-    ("👶", "Children", "children"), ("👨‍👩‍👧", "Families", "families"), ("🏢", "Organizations", "organizations"),
-    ("⭐", "Talents", "talents"), ("💬", "Messages", "messages"), ("🔔", "Notifications", "notifications"),
-    ("📈", "Analytics", "analytics"), ("⚙️", "Settings", "settings"),
+    ("grid", "Overview", "overview"), ("clipboard", "My Reports", "reports"), ("folder", "Cases", "cases"),
+    ("search", "Missing Children", "children"), ("users", "Families", "families"), ("building", "Organizations", "organizations"),
+    ("award", "Talents", "talents"), ("message", "Messages", "messages"), ("bell", "Notifications", "notifications"),
+    ("chart", "Analytics", "analytics"), ("settings", "Settings", "settings"),
 ]
 
 
@@ -375,7 +406,8 @@ def dashboard(request):
     user = request.user
     profile = get_profile(user)
     tab = request.GET.get("tab", "overview")
-    if tab not in {t[2] for t in SIDEBAR}:
+    sidebar = [t for t in SIDEBAR if profile.can_view_records or t[2] not in RESTRICTED_PAGES]
+    if tab not in {t[2] for t in sidebar}:
         tab = "overview"
 
     all_cases = Case.objects.all()
@@ -385,8 +417,8 @@ def dashboard(request):
     prev30 = all_cases.filter(created_at__lt=now - datetime.timedelta(days=30), created_at__gte=now - datetime.timedelta(days=60))
 
     ctx = {
-        "tab": tab, "sidebar": SIDEBAR, "profile": profile,
-        "active_label": next(t for t in SIDEBAR if t[2] == tab),
+        "tab": tab, "sidebar": sidebar, "profile": profile,
+        "active_label": next(t for t in sidebar if t[2] == tab),
         "can_manage": profile.can_manage_cases,
         "unread_messages": user.received_messages.filter(read=False).count(),
         "today": timezone.localdate(),
@@ -396,12 +428,12 @@ def dashboard(request):
     if tab == "overview":
         total, resolved = all_cases.count(), all_cases.filter(status="Resolved").count()
         ctx["stat_cards"] = [
-            {"label": "Total Cases", "value": total, "change": _pct_change(last30.count(), prev30.count()), "abbr": "TC", "cls": "blue"},
-            {"label": "Resolved", "value": resolved, "change": _pct_change(last30.filter(status="Resolved").count(), prev30.filter(status="Resolved").count()), "abbr": "RV", "cls": "green"},
-            {"label": "Missing Children", "value": MissingChild.objects.filter(is_published=True).exclude(status="Found Safe").count(), "change": None, "abbr": "MC", "cls": "red"},
-            {"label": "Active Investigations", "value": all_cases.filter(status__in=["Active", "In Progress"]).count(), "change": None, "abbr": "AI", "cls": "amber"},
-            {"label": "Organizations", "value": Organization.objects.count(), "change": None, "abbr": "OR", "cls": "navy"},
-            {"label": "Volunteers", "value": VolunteerApplication.objects.count(), "change": None, "abbr": "VL", "cls": "green"},
+            {"label": "Total Cases", "value": total, "change": _pct_change(last30.count(), prev30.count()), "icon": "folder", "cls": "blue"},
+            {"label": "Resolved", "value": resolved, "change": _pct_change(last30.filter(status="Resolved").count(), prev30.filter(status="Resolved").count()), "icon": "check-circle", "cls": "green"},
+            {"label": "Missing Children", "value": MissingChild.objects.filter(is_published=True).exclude(status="Found Safe").count(), "change": None, "icon": "search", "cls": "red"},
+            {"label": "Active Investigations", "value": all_cases.filter(status__in=["Active", "In Progress"]).count(), "change": None, "icon": "clock", "cls": "amber"},
+            {"label": "Organizations", "value": Organization.objects.count(), "change": None, "icon": "building", "cls": "navy"},
+            {"label": "Volunteers", "value": VolunteerApplication.objects.count(), "change": None, "icon": "users", "cls": "green"},
         ]
         ctx["monthly"] = _monthly_series(all_cases)
         ctx["recent_cases"] = visible_cases[:5]
@@ -444,7 +476,6 @@ def dashboard(request):
 
     if tab == "children":
         ctx["registry"] = MissingChild.objects.all() if profile.can_manage_cases else MissingChild.objects.filter(is_published=True)
-        ctx["talent_list"] = TalentedChild.objects.all()
 
     if tab == "families":
         ctx["family_list"] = Family.objects.annotate(donated=Sum("donations__amount"), vol=Count("volunteers", distinct=True))
@@ -499,7 +530,7 @@ def dashboard_new_case(request):
 def update_case(request, pk):
     case = get_object_or_404(Case, pk=pk)
     if not get_profile(request.user).can_manage_cases:
-        messages.error(request, "Only social workers, police officers and administrators can update cases.")
+        messages.error(request, "Only approved social workers, police officers and administrators can update cases.")
         return redirect(reverse("dashboard") + "?tab=cases")
     status = request.POST.get("status")
     if status in dict(Case.STATUSES):

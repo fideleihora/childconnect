@@ -3,16 +3,19 @@ from django.db.models import Q
 from .models import Notification
 
 NAV_ITEMS = [
-    ("Home", "home"),
-    ("Missing Children", "missing_children"),
-    ("Vulnerable Families", "families"),
-    ("Talented Children", "talents"),
-    ("Organizations", "organizations"),
-    ("Report a Case", "report_case"),
-    ("Dashboard", "dashboard"),
+    # (label, url name, icon)
+    ("Home", "home", "home"),
+    ("Missing Children", "missing_children", "search"),
+    ("Vulnerable Families", "families", "users"),
+    ("Talented Children", "talents", "award"),
+    ("Organizations", "organizations", "building"),
+    ("Report a Case", "report_case", "file-text"),
+    ("Dashboard", "dashboard", "grid"),
 ]
+# Only shown to administrators and verified organizations
+RESTRICTED_PAGES = {"families", "talents"}
 
-PAGE_TITLES = {name: label for label, name in NAV_ITEMS}
+PAGE_TITLES = {name: label for label, name, icon in NAV_ITEMS}
 PAGE_TITLES["home"] = "ChildSafeConnect"
 
 EMERGENCY_CONTACTS = [
@@ -38,11 +41,13 @@ def site_context(request):
     if user.is_authenticated:
         unread = visible_notifications(user).exclude(read_by=user).count()
     profile = getattr(user, "profile", None) if user.is_authenticated else None
+    can_view_records = profile.can_view_records if profile else user.is_staff
     return {
-        "nav_items": NAV_ITEMS,
+        "nav_items": [item for item in NAV_ITEMS if can_view_records or item[1] not in RESTRICTED_PAGES],
+        "can_view_records": can_view_records,
         "current_page": url_name,
         "page_title": PAGE_TITLES.get(url_name, "ChildSafeConnect"),
         "emergency_contacts": EMERGENCY_CONTACTS,
         "notif_unread": unread,
-        "user_role": profile.role if profile else ("Administrator" if user.is_authenticated and user.is_superuser else "Member"),
+        "user_role": profile.role_label if profile else ("Administrator" if user.is_authenticated and user.is_superuser else "Member"),
     }

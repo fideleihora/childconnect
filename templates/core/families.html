@@ -2,14 +2,15 @@
 {% load humanize %}
 {% block content %}
 <div class="page-header">
-  <div class="container-md center">
-    <div class="eyebrow eyebrow-faint">Community Support</div>
+  <div class="container-md">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span><span>Vulnerable Families</span></nav>
     <h1 class="page-title">Vulnerable Families</h1>
-    <p class="page-sub">Connect struggling families with the support they need</p>
+    <p class="page-sub">Coordinate support for families in need</p>
   </div>
 </div>
 
 <div class="page-body container-md">
+  <div class="info-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Confidential records. Access is limited to administrators and authorized organizations. Do not share this information outside the platform.</span></div>
   <form class="card card-pad filter-card" method="get" data-autosubmit>
     <div class="label">Filter by Need:</div>
     <div class="scroll-x chip-row">
@@ -40,14 +41,13 @@
         </div>
         <div class="card-body">
           <h3 class="h4">{{ f.name }}</h3>
-          <div class="small">{{ f.location }}</div>
+          <div class="small"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg> {{ f.location }}</div>
           <p class="body body-sm">{{ f.description }}</p>
           <div class="tag-row">{% for n in f.needs_list %}<span class="badge need-badge need-{{ n|lower }}">{{ n }}</span>{% endfor %}</div>
           {% if f.total_donated %}<div class="small raised">RWF {{ f.total_donated|intcomma }} raised so far</div>{% endif %}
           <div class="btn-row-tight">
-            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="donate-{{ f.pk }}">Donate</button>
-            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="vol-{{ f.pk }}">Volunteer</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-share="The {{ f.name }} in {{ f.location }} needs support. Help through ChildSafeConnect.">Share</button>
+            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="donate-{{ f.pk }}"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg> Donate</button>
+            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="vol-{{ f.pk }}"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg> Volunteer</button>
           </div>
         </div>
       </article>
@@ -95,7 +95,7 @@
       </div>
     {% empty %}
       <div class="empty-state">
-        <div class="empty-icon">🏠</div>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></div>
         <div class="h2">No families match these filters</div>
         <a href="{% url 'families' %}" class="btn btn-secondary btn-sm">Clear filters</a>
       </div>

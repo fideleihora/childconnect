@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Restricted Access{% endblock %}
+{% block content %}
+<div class="success-wrap">
+  <div class="card success-card">
+    <div class="lock-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></div>
+    <h1 class="h1">Restricted access</h1>
+    <p class="body">Records of vulnerable families and talented children are confidential. Only administrators and authorized organizations can open them.</p>
+    <p class="body">If you work for a partner organization, ask an administrator to link your account to it.</p>
+    <div class="btn-row-tight">
+      <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-lg grow">Dashboard</a>
+      <a href="{% url 'report_case' %}" class="btn btn-primary btn-lg grow">Report a Case</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

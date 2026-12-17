@@ -3,7 +3,7 @@
 {% block content %}
 <div class="success-wrap">
   <div class="card success-card">
-    <div class="success-icon">✓</div>
+    <div class="success-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
     <h2 class="h1">Report Submitted!</h2>
     <p class="body">Your case has been securely submitted. A child protection officer will review it shortly{% if user.is_authenticated %} and you'll see updates in your dashboard{% endif %}.</p>
     <div class="ref-box">
