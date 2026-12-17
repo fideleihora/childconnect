@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <div class="container-md center">
-    <div class="eyebrow eyebrow-faint">Talent Support</div>
+  <div class="container-md">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span><span>Talented Children</span></nav>
     <h1 class="page-title">Talented Children</h1>
-    <p class="page-sub">Discover extraordinary talent. Sponsor their journey. Shape Rwanda's future.</p>
+    <p class="page-sub">Coordinate sponsorship and education support for gifted children</p>
   </div>
 </div>
 
 <div class="page-body container-md">
+  <div class="info-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Confidential records. Access is limited to administrators and authorized organizations. Do not share this information outside the platform.</span></div>
   <form class="card card-pad filter-card" method="get" data-autosubmit>
     <div class="scroll-x chip-row">
       {% for c in categories %}
@@ -34,9 +35,8 @@
           <p class="small">{{ child.achievements }}</p>
           <div class="inset needs-box">{{ child.needs }}</div>
           <div class="btn-row-tight">
-            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="sponsor-{{ child.pk }}">Sponsor</button>
-            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="profile-{{ child.pk }}">Profile</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-share="Meet {{ child.name }}, {{ child.age }} — {{ child.talent }}. Support their talent on ChildSafeConnect.">Share</button>
+            <button type="button" class="btn btn-accent btn-sm grow" data-open-sheet="sponsor-{{ child.pk }}"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg> Sponsor</button>
+            <button type="button" class="btn btn-secondary btn-sm grow" data-open-sheet="profile-{{ child.pk }}"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Profile</button>
           </div>
         </div>
       </article>
@@ -92,7 +92,7 @@
       </div>
     {% empty %}
       <div class="empty-state">
-        <div class="empty-icon">⭐</div>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg></div>
         <div class="h2">No children in this category yet</div>
         <a href="{% url 'talents' %}" class="btn btn-secondary btn-sm">Show all</a>
       </div>

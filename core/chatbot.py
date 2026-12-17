@@ -6,12 +6,12 @@ BOT_REPLIES = [
     ("report", "To report a case, open 'Report a Case' in the menu. Our secure form guides you step by step — you can remain anonymous if needed. For emergencies call 116 immediately."),
     ("missing", "To report or find a missing child:\n• Go to the Missing Children section\n• Use the search filters to find reported children\n• Or open Report a Case to file a new report\n\nFor urgent cases, call Rwanda National Police at 112."),
     ("emergency", "EMERGENCY: Call 116 (Child Helpline) or 112 (Rwanda Police) immediately. Do not wait — every second counts."),
-    ("donate", "You can support children through:\n• Sponsoring a talented child\n• Donating to vulnerable families\n• Volunteering with partner organizations\n\nVisit the Talented Children or Vulnerable Families sections."),
-    ("support", "You can support children through:\n• Sponsoring a talented child\n• Donating to vulnerable families\n• Volunteering with partner organizations\n\nVisit the Talented Children or Vulnerable Families sections."),
+    ("donate", "You can support children through our partner organizations, who work directly with vulnerable families and talented children. To protect them, their records are private. Open the Organizations section to contact a partner."),
+    ("support", "You can support children through our partner organizations, who work directly with vulnerable families and talented children. To protect them, their records are private. Open the Organizations section to contact a partner."),
     ("organization", "We partner with verified organizations across Rwanda including UNICEF, Rwanda Child Rights Coalition, and Kigali Children's Hospital. Browse them all in the Organizations section."),
     ("adoption", "For adoption inquiries, contact the National Child Development Agency at ncda@gov.rw or +250 252 586 000. The process follows all Rwanda legal requirements."),
     ("kigali", "We cover all 30 districts in Rwanda with partner organizations and social workers in every province."),
-    ("help", "I can help you with:\n• Find missing children\n• Report a case\n• Find organizations\n• Support talented children\n• Help vulnerable families\n• Navigate the platform\n\nWhat would you like to know?"),
+    ("help", "I can help you with:\n• Find missing children\n• Report a case\n• Find organizations\n• Request support for a family\n• Refer a talented child\n• Navigate the platform\n\nWhat would you like to know?"),
 ]
 
 

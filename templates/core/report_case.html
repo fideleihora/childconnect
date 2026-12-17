@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <div class="container-sm-form center">
-    <div class="eyebrow eyebrow-faint">Secure Reporting</div>
+  <div class="container-sm-form">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span><span>Report a Case</span></nav>
     <h1 class="page-title">Report a Case</h1>
     <p class="page-sub">All reports are confidential. For life-threatening emergencies call <a href="tel:116" class="strong-link">116</a> immediately.</p>
   </div>
@@ -29,16 +29,16 @@
       <legend class="h-step">Select Case Type</legend>
       <p class="muted">What type of situation are you reporting?</p>
       <div class="type-grid">
-        {% for id, label, icon, color in case_types %}
-          <label class="type-tile" style="--accent: {{ color }}">
+        {% for id, label, icon in case_types %}
+          <label class="type-tile">
             <input type="radio" name="case_type" value="{{ id }}" {% if form.case_type.value == id %}checked{% endif %} required>
-            <span class="type-icon">{{ icon }}</span>
+            <span class="type-icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ icon }}"/></svg></span>
             <span class="type-label">{{ label }}</span>
           </label>
         {% endfor %}
       </div>
       <div class="field-error" data-error-for="case_type">{{ form.case_type.errors.0 }}</div>
-      <div class="warn-box" data-type-warning hidden>⚠️ For life-threatening emergencies, call <strong>116</strong> before completing this form.</div>
+      <div class="warn-box" data-type-warning hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>For life-threatening emergencies, call <strong>116</strong> before completing this form.</span></div>
     </fieldset>
 
     <!-- STEP 1: child -->
@@ -108,10 +108,10 @@
           <em class="field-error" data-error-for="incident_date">{{ form.incident_date.errors.0 }}</em></label>
         <label class="field"><span>Urgency</span>
           <select name="urgency">
-            <option value="Critical" {% if form.urgency.value == 'Critical' %}selected{% endif %}>🔴 Critical</option>
-            <option value="High" {% if form.urgency.value == 'High' %}selected{% endif %}>🟠 High</option>
-            <option value="Medium" {% if form.urgency.value == 'Medium' %}selected{% endif %}>🟡 Medium</option>
-            <option value="Low" {% if form.urgency.value == 'Low' %}selected{% endif %}>🟢 Low</option>
+            <option value="Critical" {% if form.urgency.value == 'Critical' %}selected{% endif %}>Critical</option>
+            <option value="High" {% if form.urgency.value == 'High' %}selected{% endif %}>High</option>
+            <option value="Medium" {% if form.urgency.value == 'Medium' %}selected{% endif %}>Medium</option>
+            <option value="Low" {% if form.urgency.value == 'Low' %}selected{% endif %}>Low</option>
           </select></label>
       </div>
       <div class="grid-2">
@@ -127,7 +127,7 @@
         <div class="field"><span>Location / Address *</span>
           <div class="input-with-btn">
             <input type="text" name="location" id="location-input" value="{{ form.location.value|default:'' }}" placeholder="District, Sector, or GPS" required>
-            <button type="button" class="btn btn-blue btn-sm" id="gps-btn">📡 GPS</button>
+            <button type="button" class="btn btn-blue btn-sm" id="gps-btn"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg> GPS</button>
           </div>
           <em class="field-error" data-error-for="location">{{ form.location.errors.0 }}</em></div>
       </div>
@@ -137,7 +137,7 @@
 
       <input type="file" name="attachments" id="file-input" multiple accept="image/*,.pdf" class="visually-hidden">
       <label for="file-input" class="dropzone" id="dropzone">
-        <span class="dz-icon">📎</span>
+        <span class="dz-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
         <strong>Tap to Upload or Drag &amp; Drop</strong>
         <small>Photos and documents · JPEG, PNG, PDF — max 10 MB each</small>
       </label>
@@ -148,15 +148,15 @@
     <fieldset class="step" data-step="4">
       <legend class="h-step">Review &amp; Submit</legend>
       <div class="review-list" id="review-list"></div>
-      <div class="warn-box">🔒 By submitting, you confirm this report is truthful. All information is handled by certified child protection officers under Rwanda Law No. 27/2016.</div>
+      <div class="warn-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>By submitting, you confirm this report is truthful. All information is handled by certified child protection officers under Rwanda Law No. 27/2016.</span></div>
     </fieldset>
 
     <div class="form-nav">
-      <button type="button" class="btn btn-secondary" id="prev-btn" hidden>← Back</button>
+      <button type="button" class="btn btn-secondary" id="prev-btn" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg> Back</button>
       <div class="form-nav-right">
         <button type="button" class="btn btn-secondary btn-sm-text" id="draft-btn">Save Draft</button>
-        <button type="button" class="btn btn-blue" id="next-btn">Continue →</button>
-        <button type="submit" class="btn btn-danger" id="submit-btn">🚨 Submit Report</button>
+        <button type="button" class="btn btn-blue" id="next-btn">Continue <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        <button type="submit" class="btn btn-danger" id="submit-btn"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg> Submit Report</button>
       </div>
     </div>
   </form>

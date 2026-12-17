@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="ChildSafeConnect — Rwanda's national child protection platform.">
   <title>{% block title %}{{ page_title }}{% endblock %} · ChildSafeConnect</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%23123A6B'/><path d='M50 82s24-12 24-31V28l-24-9-24 9v23c0 19 24 31 24 31z' fill='none' stroke='white' stroke-width='7'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <script>
     document.documentElement.classList.replace('no-js', 'js');
@@ -18,19 +18,29 @@
   {% block head %}{% endblock %}
 </head>
 <body class="page-{{ current_page|default:'other' }}">
+  {% include "_icons.html" %}
   <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- ===================== NAVBAR ===================== -->
   <header class="navbar" id="navbar">
+    <div class="topbar desktop-only">
+      <div class="topbar-inner">
+        <span>Child protection services for Rwanda</span>
+        <div class="topbar-links">
+          <a href="tel:116"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> Child Helpline <strong>116</strong></a>
+          <a href="tel:112"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Police <strong>112</strong></a>
+        </div>
+      </div>
+    </div>
     <div class="navbar-inner">
       <a href="{% url 'home' %}" class="logo" aria-label="ChildSafeConnect home">
-        <span class="logo-mark">🛡️</span>
+        <span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></span>
         <span class="logo-text desktop-only">ChildSafeConnect</span>
       </a>
       <span class="mobile-only mobile-title">{{ page_title }}</span>
 
       <nav class="nav-links desktop-only" aria-label="Main">
-        {% for label, name in nav_items %}
+        {% for label, name, icon in nav_items %}
           <a href="{% url name %}" class="nav-link {% if current_page == name %}active{% endif %}">{{ label }}</a>
         {% endfor %}
       </nav>
@@ -86,8 +96,8 @@
       </div>
     </div>
     <nav class="drawer-links">
-      {% for label, name in nav_items %}
-        <a href="{% url name %}" class="{% if current_page == name %}active{% endif %}">{{ label }}</a>
+      {% for label, name, icon in nav_items %}
+        <a href="{% url name %}" class="{% if current_page == name %}active{% endif %}"><svg class="icon" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>
       {% endfor %}
     </nav>
     <div class="drawer-foot">
@@ -109,7 +119,7 @@
   <footer class="footer">
     <div class="footer-grid">
       <div>
-        <div class="footer-brand"><span class="logo-mark logo-mark-sm">🛡️</span> ChildSafeConnect</div>
+        <div class="footer-brand"><span class="logo-mark logo-mark-sm"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></span> ChildSafeConnect</div>
         <p class="footer-about">Rwanda's national child protection platform connecting communities, NGOs, and government agencies.</p>
         <div class="lang-switch">
           <button type="button" data-lang="en">English</button>
@@ -117,15 +127,15 @@
           <button type="button" data-lang="rw">Kinyarwanda</button>
         </div>
         <div class="socials">
-          <a href="#" aria-label="Facebook">f</a><a href="#" aria-label="X / Twitter">t</a><a href="#" aria-label="LinkedIn">in</a><a href="#" aria-label="YouTube">yt</a>
+          <a href="#" aria-label="Facebook"><svg class="icon" aria-hidden="true"><use href="#i-facebook"/></svg></a><a href="#" aria-label="X / Twitter"><svg class="icon" aria-hidden="true"><use href="#i-x-social"/></svg></a><a href="#" aria-label="LinkedIn"><svg class="icon" aria-hidden="true"><use href="#i-linkedin"/></svg></a><a href="#" aria-label="YouTube"><svg class="icon" aria-hidden="true"><use href="#i-youtube"/></svg></a>
         </div>
       </div>
       <div>
-        <div class="eyebrow eyebrow-light">Quick Links</div>
-        {% for label, name in nav_items %}<a class="footer-link" href="{% url name %}">{{ label }}</a>{% endfor %}
+        <div class="footer-head">Quick Links</div>
+        {% for label, name, icon in nav_items %}<a class="footer-link" href="{% url name %}">{{ label }}</a>{% endfor %}
       </div>
       <div>
-        <div class="eyebrow eyebrow-light">Emergency Contacts</div>
+        <div class="footer-head">Emergency Contacts</div>
         {% for label, number in emergency_contacts %}
           <div class="footer-contact">
             <span>{{ label }}</span>
@@ -157,7 +167,7 @@
 
   <!-- ===================== FLOATING SOS ===================== -->
   {% if current_page != 'report_case' %}
-  <a href="{% url 'report_case' %}?type=abuse" class="sos-btn pulse-red desktop-only" title="Report Emergency">
+  <a href="{% url 'report_case' %}?type=abuse" class="sos-btn desktop-only" title="Report Emergency">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     <span>SOS</span>
   </a>
@@ -170,12 +180,12 @@
   </button>
   <section class="chat-panel" id="chat-panel" hidden aria-label="CSC Assistant">
     <div class="chat-head">
-      <span class="chat-logo">🛡️</span>
+      <span class="chat-logo"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></span>
       <div>
         <strong>CSC Assistant</strong>
         <small><i class="online-dot"></i> Online · Replies instantly</small>
       </div>
-      <button type="button" class="chat-x" id="chat-x" aria-label="Close chat">✕</button>
+      <button type="button" class="chat-x" id="chat-x" aria-label="Close chat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="chat-msgs" id="chat-msgs" aria-live="polite"></div>
     <div class="chat-quick">
@@ -198,7 +208,7 @@
       <div class="notif-title"><h3>Notifications</h3><span class="count-badge" id="notif-count" hidden></span></div>
       <div class="notif-head-actions">
         <button type="button" class="link-btn" id="notif-readall">Mark all read</button>
-        <button type="button" class="icon-btn icon-btn-sm" id="notif-close" aria-label="Close">✕</button>
+        <button type="button" class="icon-btn icon-btn-sm" id="notif-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
     <div class="notif-filters">
@@ -207,7 +217,7 @@
     </div>
     <div class="notif-list" id="notif-list"><div class="skeleton-list"><i></i><i></i><i></i></div></div>
     <div class="notif-foot">
-      {% if user.is_authenticated %}<a href="{% url 'dashboard' %}?tab=notifications">View all in dashboard →</a>{% else %}<span>Sign in to save your notification settings</span>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'dashboard' %}?tab=notifications">View all in dashboard</a>{% else %}<span>Sign in to save your notification settings</span>{% endif %}
     </div>
   </section>
 
@@ -216,8 +226,8 @@
   <div class="modal-backdrop" id="auth-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div class="modal-head">
-        <button type="button" class="modal-x" data-close-modal aria-label="Close">✕</button>
-        <span class="logo-mark logo-mark-glass">🛡️</span>
+        <button type="button" class="modal-x" data-close-modal aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <span class="logo-mark logo-mark-glass"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></span>
         <div>
           <h2 id="auth-title" data-auth-title>Welcome Back</h2>
           <p data-auth-sub>Sign in to your account</p>
@@ -273,7 +283,7 @@
   <!-- ===================== TOASTS (Django messages) ===================== -->
   <div class="toast-stack" id="toast-stack" aria-live="polite">
     {% for message in messages %}
-      <div class="toast toast-{{ message.tags|default:'info' }}"><span class="toast-dot"></span><span class="toast-text">{{ message }}</span><button type="button" class="toast-x" aria-label="Dismiss">✕</button></div>
+      <div class="toast toast-{{ message.tags|default:'info' }}"><span class="toast-dot"></span><span class="toast-text">{{ message }}</span><button type="button" class="toast-x" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     {% endfor %}
   </div>
 

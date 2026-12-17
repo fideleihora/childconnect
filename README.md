@@ -39,18 +39,31 @@ Run the tests with `python manage.py test`.
 |---|---|
 | `/` | Home: hero, animated stats, services, process, roles, testimonials, alert sign-up |
 | `/missing-children/` | Search and filters, details, share, report a sighting |
-| `/vulnerable-families/` | Filter by need and priority, donate, volunteer |
-| `/talented-children/` | Category filter, profile, one-time or monthly sponsorship |
+| `/vulnerable-families/` | **Restricted.** Filter by need and priority, donate, volunteer |
+| `/talented-children/` | **Restricted.** Category filter, profile, one-time or monthly sponsorship |
 | `/organizations/` | Search and category filter, call, email |
 | `/report-case/` | 5-step report form: GPS, photo and document upload, anonymous option, draft saving |
 | `/dashboard/` | Login required. 11 sections: overview charts, cases, messages, notifications, analytics, settings |
 | `/accounts/login/`, `/accounts/register/` | Accounts. Sign in with your email address |
 
+## Who can see vulnerable families and talented children
+
+Only **administrators** and **members of a verified organization**. Everyone else is sent to the login page or shown a "Restricted access" page.
+
+To give someone from an organization access:
+
+1. They register an account on the website.
+2. In the admin panel, open **Profiles** and choose their **Organization**.
+3. Check that the organization is marked **Verified**. Removing that tick removes access for all its members.
+
+Choosing the "NGO Staff" role at sign-up does not give access on its own.
+
 ## How it works
 
 - Every form saves to SQLite. This includes reports, sightings, donations, volunteers, sponsorships, messages, newsletter sign-ups and profile settings.
 - A **missing-child report** goes into the registry hidden. Staff publish it in the admin by ticking **Is published**.
-- **Social Workers, Police Officers and Administrators** see every case and can change its status. Other users see only their own reports. Whoever reported the case is notified when its status changes.
+- **Approved Social Workers and Police Officers, and Administrators** see every case and can change its status. Other users see only their own reports. Whoever reported the case is notified when its status changes.
+- New Social Worker and Police Officer accounts must be **approved**: check who they are, then tick **Approved** under **Profiles** in the admin panel. Administrators get a notification when one registers.
 - The **Administrator** role can't be chosen at sign-up. Set it in the admin panel.
 - Uploaded files are saved in `media/case_files/`. Only images and PDFs up to 10 MB are accepted.
 - Password-reset emails are printed in the terminal during development. To send real emails, set up SMTP in `childsafe/settings.py`.
@@ -73,7 +86,7 @@ core/
   chatbot.py          chat assistant replies
   migrations/0002_seed_data.py   sample data from the prototype
   tests.py
-templates/            base.html, core/*.html, registration/*.html
+templates/            base.html, _icons.html (icon set), core/*.html, registration/*.html
 static/css/style.css
 static/js/main.js
 ```

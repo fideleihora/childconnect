@@ -13,6 +13,9 @@
     remove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
 
+  // icons are defined in templates/_icons.html
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
   function csrfToken() {
     const input = $('input[name="csrfmiddlewaretoken"]');
     if (input) return input.value;
@@ -47,7 +50,7 @@
   function showToast(message, type = 'info') {
     const t = document.createElement('div');
     t.className = `toast toast-${type}`;
-    t.innerHTML = `<span class="toast-dot"></span><span class="toast-text">${escapeHTML(message)}</span><button type="button" class="toast-x" aria-label="Dismiss">✕</button>`;
+    t.innerHTML = `<span class="toast-dot"></span><span class="toast-text">${escapeHTML(message)}</span><button type="button" class="toast-x" aria-label="Dismiss">${icon('x')}</button>`;
     toastStack.appendChild(t);
     wireToast(t);
   }
@@ -207,12 +210,12 @@
         $('.field.invalid input, .field.invalid select', form)?.focus();
       } else {
         const btn = $('button[type=submit]', form);
-        if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Please wait…'; }
+        if (btn) { btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.textContent = 'Please wait…'; }
       }
     });
   });
   // re-enable submit buttons when the page is restored from back/forward cache
-  window.addEventListener('pageshow', () => $$('button[data-label]').forEach(b => { b.disabled = false; b.textContent = b.dataset.label; }));
+  window.addEventListener('pageshow', () => $$('button[data-label]').forEach(b => { b.disabled = false; b.innerHTML = b.dataset.label; }));
 
   /* ------------------------------------------------------------ share & copy */
   document.addEventListener('click', e => {
@@ -356,7 +359,7 @@
     const show = i => {
       current = i;
       steps.forEach((s, j) => s.classList.toggle('current', j === i));
-      $$('[data-step-dot]').forEach((d, j) => { d.classList.toggle('current', j === i); d.classList.toggle('done', j < i); $('.stepper-dot', d).textContent = j < i ? '✓' : j + 1; });
+      $$('[data-step-dot]').forEach((d, j) => { d.classList.toggle('current', j === i); d.classList.toggle('done', j < i); $('.stepper-dot', d).innerHTML = j < i ? icon('check') : j + 1; });
       $$('[data-step-line]').forEach((l, j) => l.classList.toggle('done', j < i));
       prev.hidden = i === 0;
       next.hidden = i === steps.length - 1;
@@ -400,14 +403,14 @@
     // GPS location
     $('#gps-btn').addEventListener('click', function () {
       if (!navigator.geolocation) { showToast('Geolocation is not supported on this device', 'error'); return; }
-      const btn = this; btn.disabled = true; btn.textContent = '⏳ Getting…';
+      const btn = this; btn.disabled = true; btn.textContent = 'Locating…';
       navigator.geolocation.getCurrentPosition(pos => {
         $('#location-input').value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (GPS)`;
         setFieldError($('#location-input'), '');
-        btn.disabled = false; btn.textContent = '📡 GPS';
+        btn.disabled = false; btn.innerHTML = `${icon('crosshair')} GPS`;
         showToast('Location captured!', 'success');
       }, () => {
-        btn.disabled = false; btn.textContent = '📡 GPS';
+        btn.disabled = false; btn.innerHTML = `${icon('crosshair')} GPS`;
         showToast('Could not get location — please enter it manually', 'error');
       }, { timeout: 8000 });
     });
@@ -419,7 +422,7 @@
         files.forEach(f => dt.items.add(f));
         fileInput.files = dt.files;
       } catch (e) { /* very old browsers keep the last native selection */ }
-      chips.innerHTML = files.map((f, i) => `<div class="file-chip"><span title="${escapeHTML(f.name)}">${escapeHTML(f.name)}</span><button type="button" data-remove-file="${i}" aria-label="Remove ${escapeHTML(f.name)}">✕</button></div>`).join('');
+      chips.innerHTML = files.map((f, i) => `<div class="file-chip"><span title="${escapeHTML(f.name)}">${escapeHTML(f.name)}</span><button type="button" data-remove-file="${i}" aria-label="Remove ${escapeHTML(f.name)}">${icon('x')}</button></div>`).join('');
     };
     const addFiles = list => {
       Array.from(list).forEach(f => {
@@ -445,15 +448,15 @@
       const typeLabel = typeEl ? $('.type-label', typeEl.closest('.type-tile')).textContent : '—';
       const urgencySel = rForm.elements.urgency;
       const rows = [
-        ['📋 Case Type', typeLabel],
-        ['👶 Child', val('child_name') ? `${val('child_name')}, ${val('child_age')} yrs, ${val('child_gender')}` : '—'],
-        ['👪 Parent', val('parent_name') ? `${val('parent_name')}${val('parent_phone') ? ' · ' + val('parent_phone') : ''}` : '—'],
-        ['👤 Reporter', anon.checked ? 'Anonymous' : (val('reporter_name') || '—')],
-        ['📅 Date', val('incident_date') || '—'],
-        ['📍 Location', [val('location'), val('province')].filter(Boolean).join(', ') || '—'],
-        ['🚨 Urgency', urgencySel.options[urgencySel.selectedIndex].text],
-        ['📝 Description', val('description') || '—'],
-        ['📎 Attachments', files.length ? files.map(f => f.name).join(', ') : 'None'],
+        ['Case Type', typeLabel],
+        ['Child', val('child_name') ? `${val('child_name')}, ${val('child_age')} yrs, ${val('child_gender')}` : '—'],
+        ['Parent', val('parent_name') ? `${val('parent_name')}${val('parent_phone') ? ' · ' + val('parent_phone') : ''}` : '—'],
+        ['Reporter', anon.checked ? 'Anonymous' : (val('reporter_name') || '—')],
+        ['Date', val('incident_date') || '—'],
+        ['Location', [val('location'), val('province')].filter(Boolean).join(', ') || '—'],
+        ['Urgency', urgencySel.options[urgencySel.selectedIndex].text],
+        ['Description', val('description') || '—'],
+        ['Attachments', files.length ? files.map(f => f.name).join(', ') : 'None'],
       ];
       $('#review-list').innerHTML = rows.map(([l, v]) => `<div class="review-row"><b>${l}</b><span>${escapeHTML(v)}</span></div>`).join('');
     }
@@ -510,7 +513,7 @@
   function addMsg(role, text, time) {
     const div = document.createElement('div');
     div.className = `msg ${role}`;
-    div.innerHTML = (role === 'bot' ? '<div class="msg-avatar">🛡️</div>' : '') +
+    div.innerHTML = (role === 'bot' ? `<div class="msg-avatar">${icon('shield-check')}</div>` : '') +
       `<div class="msg-wrap"><div class="msg-bubble">${escapeHTML(text)}</div><div class="msg-time">${time || nowTime()}</div></div>`;
     chatMsgs.appendChild(div);
     chatMsgs.scrollTop = chatMsgs.scrollHeight;
@@ -532,7 +535,7 @@
     chatText.value = '';
     const typing = document.createElement('div');
     typing.className = 'msg bot';
-    typing.innerHTML = '<div class="msg-avatar">🛡️</div><div class="msg-bubble typing"><span></span><span></span><span></span></div>';
+    typing.innerHTML = `<div class="msg-avatar">${icon('shield-check')}</div><div class="msg-bubble typing"><span></span><span></span><span></span></div>`;
     chatMsgs.appendChild(typing);
     chatMsgs.scrollTop = chatMsgs.scrollHeight;
     const delay = new Promise(r => setTimeout(r, 700 + Math.random() * 500));
@@ -568,7 +571,7 @@
     $('#notif-readall').hidden = !unread;
     const list = nFilter === 'unread' ? notifs.filter(n => n.unread) : notifs;
     if (!list.length) {
-      notifList.innerHTML = `<div class="empty-state small-empty"><div class="empty-icon">🔔</div><p class="body">No ${nFilter === 'unread' ? 'unread ' : ''}notifications</p></div>`;
+      notifList.innerHTML = `<div class="empty-state small-empty"><div class="empty-icon">${icon('bell')}</div><p class="body">No ${nFilter === 'unread' ? 'unread ' : ''}notifications</p></div>`;
       return;
     }
     notifList.innerHTML = list.map(n => `

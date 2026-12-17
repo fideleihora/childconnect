@@ -161,7 +161,7 @@ class MessageForm(forms.ModelForm):
         if user is not None:
             qs = qs.exclude(pk=user.pk)
         self.fields["recipient"].queryset = qs
-        self.fields["recipient"].label_from_instance = lambda u: f"{u.get_full_name() or u.username} – {getattr(getattr(u, 'profile', None), 'role', 'User')}"
+        self.fields["recipient"].label_from_instance = lambda u: f"{u.get_full_name() or u.username} – {getattr(getattr(u, 'profile', None), 'role_label', 'User')}"
 
 
 class ProfileForm(forms.Form):

@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from .models import (
     Case, CaseAttachment, Donation, Family, Message, MissingChild, Notification,
-    Profile, Sighting, Sponsorship, Subscriber, TalentedChild, VolunteerApplication,
+    Organization, Profile, Sighting, Sponsorship, Subscriber, TalentedChild, VolunteerApplication,
 )
 
 REPORT = {
@@ -21,16 +21,16 @@ REPORT = {
 }
 
 
-def make_user(email="sw@example.com", role="Social Worker", password="secret123"):
+def make_user(email="sw@example.com", role="Social Worker", password="secret123", approved=True):
     user = User.objects.create_user(username=email, email=email, password=password, first_name="Sarah")
-    Profile.objects.create(user=user, role=role)
+    Profile.objects.create(user=user, role=role, approved=approved)
     return user
 
 
 @override_settings(MEDIA_ROOT="/tmp/csc-test-media")
 class PublicPagesTests(TestCase):
     def test_pages_load_with_seed_data(self):
-        for name in ["home", "missing_children", "families", "talents", "organizations", "report_case", "login", "register", "password_reset"]:
+        for name in ["home", "missing_children", "organizations", "report_case", "login", "register", "password_reset"]:
             r = self.client.get(reverse(name))
             self.assertEqual(r.status_code, 200, name)
         self.assertContains(self.client.get(reverse("missing_children")), "Claudine Mukamana")
@@ -41,6 +41,7 @@ class PublicPagesTests(TestCase):
         self.assertEqual(len(r.context["children"]), 2)
         r = self.client.get(reverse("missing_children"), {"q": "rubavu"})
         self.assertEqual(len(r.context["children"]), 1)
+        self.client.force_login(make_user(role="Administrator"))
         r = self.client.get(reverse("families"), {"need": ["Shelter"], "priority": "Critical"})
         self.assertEqual([f.name for f in r.context["families"]], ["Niyonzima Family"])
         r = self.client.get(reverse("talents"), {"category": "Coding"})
@@ -61,6 +62,7 @@ class PublicPagesTests(TestCase):
         self.client.post(reverse("report_sighting", args=[child.pk]), {"location": "Nyabugogo"})
         self.assertEqual(Sighting.objects.count(), 1)
 
+        self.client.force_login(make_user(role="Administrator"))
         fam = Family.objects.first()
         self.client.post(reverse("donate", args=[fam.pk]), {"amount": "100"})  # below minimum
         self.assertEqual(Donation.objects.count(), 0)
@@ -111,6 +113,63 @@ class PublicPagesTests(TestCase):
     def test_notifications_api_anonymous(self):
         r = self.client.get(reverse("api_notifications"))
         self.assertGreaterEqual(len(r.json()["notifications"]), 1)
+
+
+class RestrictedRecordsTests(TestCase):
+    """Vulnerable families and talented children: administrators and verified organizations only."""
+
+    def can_open(self):
+        return [self.client.get(reverse(n)).status_code == 200 for n in ("families", "talents")]
+
+    def test_visitors_are_sent_to_login(self):
+        for name in ("families", "talents"):
+            self.assertRedirects(self.client.get(reverse(name)), reverse("login") + "?next=" + reverse(name))
+        self.assertNotContains(self.client.get(reverse("home")), reverse("families"))
+        self.assertNotContains(self.client.get(reverse("home")), reverse("talents"))
+
+    def test_choosing_a_role_is_not_enough(self):
+        for i, role in enumerate(["NGO Staff", "Talent Sponsor", "Social Worker", "Community Member"]):
+            self.client.force_login(make_user(f"u{i}@example.com", role))
+            r = self.client.get(reverse("families"))
+            self.assertEqual(r.status_code, 403, role)
+            self.assertNotContains(r, "Uwimana Family", status_code=403)
+            self.assertEqual(self.client.get(reverse("talents")).status_code, 403, role)
+            for tab in ("families", "talents"):
+                self.assertEqual(self.client.get(reverse("dashboard"), {"tab": tab}).context["tab"], "overview")
+
+    def test_forms_are_blocked_too(self):
+        fam, child = Family.objects.first(), TalentedChild.objects.first()
+        posts = [("donate", fam.pk, {"amount": "5000"}), ("volunteer", fam.pk, {"name": "A", "phone": "1"}),
+                 ("sponsor", child.pk, {"amount": "5000", "frequency": "once"})]
+        for name, pk, data in posts:
+            self.assertEqual(self.client.post(reverse(name, args=[pk]), data).status_code, 302)
+        self.client.force_login(make_user(role="NGO Staff"))
+        for name, pk, data in posts:
+            self.assertEqual(self.client.post(reverse(name, args=[pk]), data).status_code, 403)
+        self.assertEqual(Donation.objects.count() + VolunteerApplication.objects.count() + Sponsorship.objects.count(), 0)
+
+    def test_registration_cannot_set_organization(self):
+        self.client.post(reverse("register"), {
+            "name": "X Y", "email": "x@x.rw", "role": "NGO Staff", "password": "secret123", "confirm": "secret123",
+            "organization": Organization.objects.first().pk,
+        })
+        self.assertIsNone(Profile.objects.get(user__email="x@x.rw").organization)
+
+    def test_verified_organization_and_admin_have_access(self):
+        user = make_user(role="NGO Staff")
+        org = Organization.objects.first()
+        Profile.objects.filter(user=user).update(organization=org)
+        self.client.force_login(user)
+        self.assertEqual(self.can_open(), [True, True])
+        for tab in ("families", "talents"):
+            self.assertEqual(self.client.get(reverse("dashboard"), {"tab": tab}).context["tab"], tab)
+
+        org.verified = False  # removing verification removes access
+        org.save()
+        self.assertEqual(self.can_open(), [False, False])
+
+        self.client.force_login(User.objects.create_superuser("boss@example.com", "boss@example.com", "secret123"))
+        self.assertEqual(self.can_open(), [True, True])
 
 
 @override_settings(MEDIA_ROOT="/tmp/csc-test-media", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -171,6 +230,36 @@ class AccountAndDashboardTests(TestCase):
         case.refresh_from_db()
         self.assertEqual(case.status, "Resolved")
         self.assertTrue(Notification.objects.filter(user=parent, title__contains=case.reference).exists())
+
+    def test_officers_need_approval_to_see_cases(self):
+        boss = User.objects.create_superuser("boss@example.com", "boss@example.com", "secret123")
+        for i, role in enumerate(["Social Worker", "Police Officer"]):
+            self.client.logout()
+            email = f"new{i}@example.com"
+            self.client.post(reverse("register"), {
+                "name": "New Person", "email": email, "role": role,
+                "password": "secret123", "confirm": "secret123", "approved": "on",  # must be ignored
+            })
+            profile = Profile.objects.get(user__email=email)
+            self.assertFalse(profile.approved)
+            self.assertTrue(Notification.objects.filter(user=boss, body__contains=email).exists())
+
+            r = self.client.get(reverse("dashboard"), {"tab": "cases"})
+            self.assertEqual(r.context["case_count"], 0)
+            self.assertContains(r, "waiting for an administrator")
+            self.assertEqual(len(self.client.get(reverse("dashboard")).context["recent_cases"]), 0)
+            case = Case.objects.exclude(status="Resolved").first()
+            self.client.post(reverse("update_case", args=[case.pk]), {"status": "Resolved"})
+            case.refresh_from_db()
+            self.assertNotEqual(case.status, "Resolved")
+
+            Profile.objects.filter(pk=profile.pk).update(approved=True)
+            r = self.client.get(reverse("dashboard"), {"tab": "cases"})
+            self.assertGreater(r.context["case_count"], 100)
+
+    def test_approval_does_not_unlock_cases_for_other_roles(self):
+        self.client.force_login(make_user(role="Community Member", approved=True))
+        self.assertEqual(self.client.get(reverse("dashboard"), {"tab": "cases"}).context["case_count"], 0)
 
     def test_messages_settings_and_notifications(self):
         a, b = make_user("a@example.com"), make_user("b@example.com", "Police Officer")

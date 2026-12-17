@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <div class="container-md center">
-    <div class="eyebrow eyebrow-faint">Missing Children Registry</div>
+  <div class="container-md">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span><span>Missing Children</span></nav>
     <h1 class="page-title">Help Find a Missing Child</h1>
     <p class="page-sub">Report sightings and help reunite families</p>
     <div class="hotline-box">
+      <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><div>
       <div class="hotline-label">Emergency Hotline</div>
-      <a href="tel:116" class="hotline-number">116 / +250 788 311 101</a>
+      <a href="tel:116" class="hotline-number">116 / +250 788 311 101</a></div>
     </div>
   </div>
 </div>
@@ -50,8 +51,8 @@
           </dl>
           <div class="btn-row-tight">
             <button type="button" class="btn btn-primary btn-sm grow" data-open-sheet="sheet-child-{{ child.pk }}">View Details</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-share="Missing child: {{ child.name }}, {{ child.age }}, last seen {{ child.location }}. Call 116 with any information.">Share</button>
-            <button type="button" class="btn btn-secondary btn-sm btn-danger-outline" data-open-sheet="sheet-sight-{{ child.pk }}">Seen</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-share="Missing child: {{ child.name }}, {{ child.age }}, last seen {{ child.location }}. Call 116 with any information." aria-label="Share" title="Share"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
+            <button type="button" class="btn btn-secondary btn-sm btn-danger-outline" data-open-sheet="sheet-sight-{{ child.pk }}"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Seen</button>
           </div>
         </div>
       </article>
@@ -106,7 +107,7 @@
       </div>
     {% empty %}
       <div class="empty-state">
-        <div class="empty-icon">🔍</div>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></div>
         <div class="h2">No results found</div>
         <p class="body">Try adjusting your search filters</p>
         <a href="{% url 'missing_children' %}" class="btn btn-secondary btn-sm">Clear filters</a>

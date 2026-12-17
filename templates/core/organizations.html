@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <div class="container-md center">
-    <div class="eyebrow eyebrow-faint">Partner Network</div>
+  <div class="container-md">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{% url 'home' %}">Home</a><span aria-hidden="true">/</span><span>Organizations</span></nav>
     <h1 class="page-title">Child Protection Organizations</h1>
     <p class="page-sub">Verified partners across all 30 districts of Rwanda</p>
   </div>
@@ -29,29 +29,29 @@
       <article class="card card-pad card-hover org-card">
         <div class="org-top">
           <div class="org-logo cat-{{ org.category|lower }}">
-            {% if org.category == 'NGOs' %}NG{% elif org.category == 'Government' %}GOV{% elif org.category == 'Police' %}POL{% elif org.category == 'Health' %}H{% elif org.category == 'Education' %}EDU{% else %}INT{% endif %}
+            <svg class="icon" aria-hidden="true"><use href="#i-{{ org.icon }}"/></svg>
           </div>
           <div class="grow">
             <h3 class="h4">{{ org.name }}</h3>
-            <div class="small">{{ org.location }}</div>
+            <div class="small"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg> {{ org.location }}</div>
           </div>
-          {% if org.verified %}<span class="badge badge-green" title="Verified partner">✓ Verified</span>{% endif %}
+          {% if org.verified %}<span class="badge badge-green" title="Verified partner"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Verified</span>{% endif %}
         </div>
         <div class="org-meta">
           <span class="badge cat-badge cat-{{ org.category|lower }}">{{ org.category }}</span>
-          <span class="rating">★ {{ org.rating }}</span>
+          <span class="rating"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> {{ org.rating }}</span>
         </div>
         <p class="body body-sm">{{ org.description }}</p>
         <div class="tag-row">{% for s in org.services_list %}<span class="badge badge-blue">{{ s }}</span>{% endfor %}</div>
         <div class="org-actions">
-          <a href="tel:{{ org.phone|cut:' ' }}" class="btn btn-primary btn-sm grow">{{ org.phone }}</a>
-          <a href="mailto:{{ org.email }}" class="btn btn-secondary btn-sm">Email</a>
+          <a href="tel:{{ org.phone|cut:' ' }}" class="btn btn-primary btn-sm grow"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> {{ org.phone }}</a>
+          <a href="mailto:{{ org.email }}" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg> Email</a>
           {% if org.website %}<a href="{{ org.website }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Web</a>{% endif %}
         </div>
       </article>
     {% empty %}
       <div class="empty-state">
-        <div class="empty-icon">🏢</div>
+        <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg></div>
         <div class="h2">No organizations found</div>
         <a href="{% url 'organizations' %}" class="btn btn-secondary btn-sm">Clear filters</a>
       </div>
